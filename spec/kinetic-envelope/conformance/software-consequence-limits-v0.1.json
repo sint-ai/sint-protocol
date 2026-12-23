@@ -1,0 +1,86 @@
+{
+  "profile": "software-consequence-limits-v0.1",
+  "resource": "mcp://filesystem/readFile",
+  "action": "call",
+  "params": { "path": "/tmp/readme.txt" },
+  "vectors": [
+    {
+      "id": "signed-only-allows-two",
+      "signed": { "maxAffectedEntities": 4 },
+      "context": { "reversibility": "reversible", "affectedEntities": 2 },
+      "decision": "escalate"
+    },
+    {
+      "id": "reduced-capacity-denies-two",
+      "signed": { "maxAffectedEntities": 4 },
+      "kinetic": { "maxAffectedEntities": 1 },
+      "context": { "reversibility": "reversible", "affectedEntities": 2 },
+      "decision": "deny"
+    },
+    {
+      "id": "looser-provider-cannot-widen-token",
+      "signed": { "maxAffectedEntities": 1 },
+      "kinetic": { "maxAffectedEntities": 4 },
+      "context": { "reversibility": "reversible", "affectedEntities": 2 },
+      "decision": "deny"
+    },
+    {
+      "id": "inclusive-boundaries",
+      "signed": { "maxAffectedEntities": 4, "maxOperationalDurationMs": 200 },
+      "kinetic": { "maxAffectedEntities": 1, "maxReversibility": "reversible", "maxPropagationDepth": 0 },
+      "context": { "reversibility": "reversible", "affectedEntities": 1, "operationalDurationMs": 200, "propagationDepth": 0 },
+      "decision": "allow"
+    },
+    {
+      "id": "kinetic-reversibility-is-stricter",
+      "signed": { "maxReversibility": "irreversible" },
+      "kinetic": { "maxReversibility": "reversible" },
+      "context": { "reversibility": "compensatable" },
+      "decision": "deny"
+    },
+    {
+      "id": "signed-reversibility-is-stricter",
+      "signed": { "maxReversibility": "compensatable" },
+      "kinetic": { "maxReversibility": "irreversible" },
+      "context": { "reversibility": "irreversible" },
+      "decision": "deny"
+    },
+    {
+      "id": "kinetic-only-requires-declaration",
+      "kinetic": { "maxAffectedEntities": 1 },
+      "decision": "deny"
+    },
+    {
+      "id": "kinetic-requires-constrained-field",
+      "kinetic": { "maxOperationalDurationMs": 200 },
+      "context": { "reversibility": "reversible" },
+      "decision": "deny"
+    },
+    {
+      "id": "duration-over-cap",
+      "kinetic": { "maxOperationalDurationMs": 200 },
+      "context": { "reversibility": "reversible", "operationalDurationMs": 201 },
+      "decision": "deny"
+    },
+    {
+      "id": "zero-propagation",
+      "kinetic": { "maxPropagationDepth": 0 },
+      "context": { "reversibility": "reversible", "propagationDepth": 1 },
+      "decision": "deny"
+    },
+    {
+      "id": "same-currency-lower-cap",
+      "signed": { "maxMonetaryValue": { "amount": 5, "currency": "USD" } },
+      "kinetic": { "maxMonetaryValue": { "amount": 2, "currency": "USD" } },
+      "context": { "reversibility": "reversible", "monetaryValue": { "amount": 3, "currency": "USD" } },
+      "decision": "deny"
+    },
+    {
+      "id": "disjoint-currencies",
+      "signed": { "maxMonetaryValue": { "amount": 5, "currency": "USD" } },
+      "kinetic": { "maxMonetaryValue": { "amount": 2, "currency": "EUR" } },
+      "context": { "reversibility": "reversible", "monetaryValue": { "amount": 1, "currency": "USD" } },
+      "decision": "deny"
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1340 1992" width="1340" height="1992" role="img" aria-label="SINT Protocol — lifecycle of one SintRequest">
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1340 2078" width="1340" height="2078" role="img" aria-label="SINT Protocol — lifecycle of one SintRequest">
   <title>SINT Protocol — lifecycle of one SintRequest</title>
   <style>
     :root {
@@ -55,30 +55,30 @@
       <path d="M2 2 L8 8 M8 2 L2 8" stroke="var(--t3)" stroke-width="1.8" fill="none"/>
     </marker>
   </defs>
-  <rect class="bg" width="1340" height="1992"/>
+  <rect class="bg" width="1340" height="2078"/>
   <text class="h1" x="40" y="48">SINT Protocol — lifecycle of one SintRequest</text>
   <text class="sub" x="40" y="71">The numbered steps are the gateway&#x27;s own, from evaluateRequest() in packages/policy-gateway/src/gateway.ts.</text>
-  <path d="M130 148 V1920" fill="none" stroke="var(--line-soft)" stroke-width="1.4" stroke-dasharray="4 6"/>
+  <path d="M130 148 V2006" fill="none" stroke="var(--line-soft)" stroke-width="1.4" stroke-dasharray="4 6"/>
   <rect x="44" y="108" width="172" height="40" rx="9" class="card"/>
   <rect x="44" y="108" width="172" height="40" rx="9" fill="var(--slate)" fill-opacity="var(--wash)" stroke="none"/>
   <text class="bt" x="130" y="133" text-anchor="middle" fill="var(--slate)">Bridge adapter</text>
-  <path d="M380 148 V1920" fill="none" stroke="var(--line-soft)" stroke-width="1.4" stroke-dasharray="4 6"/>
+  <path d="M380 148 V2006" fill="none" stroke="var(--line-soft)" stroke-width="1.4" stroke-dasharray="4 6"/>
   <rect x="294" y="108" width="172" height="40" rx="9" class="card"/>
   <rect x="294" y="108" width="172" height="40" rx="9" fill="var(--brand)" fill-opacity="var(--wash)" stroke="none"/>
   <text class="bt" x="380" y="133" text-anchor="middle" fill="var(--brand)">PolicyGateway</text>
-  <path d="M620 148 V1920" fill="none" stroke="var(--line-soft)" stroke-width="1.4" stroke-dasharray="4 6"/>
+  <path d="M620 148 V2006" fill="none" stroke="var(--line-soft)" stroke-width="1.4" stroke-dasharray="4 6"/>
   <rect x="534" y="108" width="172" height="40" rx="9" class="card"/>
   <rect x="534" y="108" width="172" height="40" rx="9" fill="var(--t1)" fill-opacity="var(--wash)" stroke="none"/>
   <text class="bt" x="620" y="133" text-anchor="middle" fill="var(--t1)">TokenResolver</text>
-  <path d="M830 148 V1920" fill="none" stroke="var(--line-soft)" stroke-width="1.4" stroke-dasharray="4 6"/>
+  <path d="M830 148 V2006" fill="none" stroke="var(--line-soft)" stroke-width="1.4" stroke-dasharray="4 6"/>
   <rect x="744" y="108" width="172" height="40" rx="9" class="card"/>
   <rect x="744" y="108" width="172" height="40" rx="9" fill="var(--violet)" fill-opacity="var(--wash)" stroke="none"/>
   <text class="bt" x="830" y="133" text-anchor="middle" fill="var(--violet)">Plugin seats</text>
-  <path d="M1030 148 V1920" fill="none" stroke="var(--line-soft)" stroke-width="1.4" stroke-dasharray="4 6"/>
+  <path d="M1030 148 V2006" fill="none" stroke="var(--line-soft)" stroke-width="1.4" stroke-dasharray="4 6"/>
   <rect x="944" y="108" width="172" height="40" rx="9" class="card"/>
   <rect x="944" y="108" width="172" height="40" rx="9" fill="var(--t2)" fill-opacity="var(--wash)" stroke="none"/>
   <text class="bt" x="1030" y="133" text-anchor="middle" fill="var(--t2)">ApprovalQueue</text>
-  <path d="M1225 148 V1920" fill="none" stroke="var(--line-soft)" stroke-width="1.4" stroke-dasharray="4 6"/>
+  <path d="M1225 148 V2006" fill="none" stroke="var(--line-soft)" stroke-width="1.4" stroke-dasharray="4 6"/>
   <rect x="1139" y="108" width="172" height="40" rx="9" class="card"/>
   <rect x="1139" y="108" width="172" height="40" rx="9" fill="var(--violet)" fill-opacity="var(--wash)" stroke="none"/>
   <text class="bt" x="1225" y="133" text-anchor="middle" fill="var(--violet)">EvidenceLedger</text>
@@ -92,98 +92,101 @@
   <path class="link" d="M380 338 h86 v28 h-82" marker-end="url(#a)"/>
   <text class="bd" x="480" y="329" text-anchor="start" font-weight="650" fill="var(--ink)">1  sintRequestSchema.safeParse()</text>
   <text class="edge" x="480" y="384" text-anchor="start">invalid → deny MALFORMED_REQUEST</text>
-  <path class="link" d="M380 424 H830" marker-end="url(#a)"/>
-  <text class="bd" x="605" y="415" text-anchor="middle" font-weight="650" fill="var(--ink)">1a  goalHijackDetector.analyze(params)</text>
-  <text class="edge" x="605" y="442" text-anchor="middle">ASI01 — deny GOAL_HIJACK at confidence ≥ 0.6</text>
-  <path class="link" d="M380 482 H830" marker-end="url(#a)"/>
-  <text class="bd" x="605" y="473" text-anchor="middle" font-weight="650" fill="var(--ink)">1b-pre  memoryIntegrity.check(history)</text>
-  <text class="edge" x="605" y="500" text-anchor="middle">ASI06 — poisoned conversation or memory</text>
-  <path class="link" d="M380 540 H830" marker-end="url(#a)"/>
-  <text class="bd" x="605" y="531" text-anchor="middle" font-weight="650" fill="var(--ink)">1b  circuitBreaker.state(agentId)</text>
-  <text class="edge" x="605" y="558" text-anchor="middle">ASI10 — OPEN denies instantly; HALF_OPEN lets one probe through</text>
-  <rect x="42" y="596" width="1256" height="28" rx="8" fill="var(--line-soft)" stroke="none"/>
-  <text class="grp" x="58" y="615">Authorization</text>
-  <text class="edge" x="1282" y="615" text-anchor="end">@pshkv/gate-capability-tokens</text>
-  <path class="link" d="M380 662 H620" marker-end="url(#a)"/>
-  <text class="bd" x="500" y="653" text-anchor="middle" font-weight="650" fill="var(--ink)">2  resolve(tokenId)</text>
-  <path class="link" d="M380 706 h86 v28 h-82" marker-end="url(#a)"/>
-  <text class="bd" x="480" y="697" text-anchor="start" font-weight="650" fill="var(--ink)">2a / 3b  token.subject === request.agentId</text>
-  <text class="edge" x="480" y="752" text-anchor="start">mismatch → deny SUBJECT_MISMATCH (ASI03 cross-agent token replay)</text>
+  <path class="link" d="M380 424 h86 v28 h-82" marker-end="url(#a)"/>
+  <text class="bd" x="480" y="415" text-anchor="start" font-weight="650" fill="var(--ink)">Hardware E-stop triggered → deny HARDWARE_ESTOP_ACTIVE</text>
+  <text class="edge" x="480" y="470" text-anchor="start">Record safety.estop.triggered and skip plugin checks and token resolution.</text>
+  <path class="link" d="M380 510 H830" marker-end="url(#a)"/>
+  <text class="bd" x="605" y="501" text-anchor="middle" font-weight="650" fill="var(--ink)">1a  goalHijackDetector.analyze(params)</text>
+  <text class="edge" x="605" y="528" text-anchor="middle">ASI01 — deny GOAL_HIJACK at confidence ≥ 0.6</text>
+  <path class="link" d="M380 568 H830" marker-end="url(#a)"/>
+  <text class="bd" x="605" y="559" text-anchor="middle" font-weight="650" fill="var(--ink)">1b-pre  memoryIntegrity.check(history)</text>
+  <text class="edge" x="605" y="586" text-anchor="middle">ASI06 — poisoned conversation or memory</text>
+  <path class="link" d="M380 626 H830" marker-end="url(#a)"/>
+  <text class="bd" x="605" y="617" text-anchor="middle" font-weight="650" fill="var(--ink)">1b  circuitBreaker.state(agentId)</text>
+  <text class="edge" x="605" y="644" text-anchor="middle">ASI10 — OPEN denies instantly; HALF_OPEN lets one probe through</text>
+  <rect x="42" y="682" width="1256" height="28" rx="8" fill="var(--line-soft)" stroke="none"/>
+  <text class="grp" x="58" y="701">Authorization</text>
+  <text class="edge" x="1282" y="701" text-anchor="end">@pshkv/gate-capability-tokens</text>
+  <path class="link" d="M380 748 H620" marker-end="url(#a)"/>
+  <text class="bd" x="500" y="739" text-anchor="middle" font-weight="650" fill="var(--ink)">2  resolve(tokenId)</text>
   <path class="link" d="M380 792 h86 v28 h-82" marker-end="url(#a)"/>
-  <text class="bd" x="480" y="783" text-anchor="start" font-weight="650" fill="var(--ink)">3  revocation check</text>
-  <text class="edge" x="480" y="838" text-anchor="start">fail-closed: an unknown revocation state denies</text>
+  <text class="bd" x="480" y="783" text-anchor="start" font-weight="650" fill="var(--ink)">2a / 3b  token.subject === request.agentId</text>
+  <text class="edge" x="480" y="838" text-anchor="start">mismatch → deny SUBJECT_MISMATCH (ASI03 cross-agent token replay)</text>
   <path class="link" d="M380 878 h86 v28 h-82" marker-end="url(#a)"/>
-  <text class="bd" x="480" y="869" text-anchor="start" font-weight="650" fill="var(--ink)">4  validateCapabilityToken()</text>
-  <text class="edge" x="480" y="924" text-anchor="start">Ed25519 signature · expiry · resource glob · actions list  (ASI02)</text>
-  <path class="link" d="M380 964 H830" marker-end="url(#a)"/>
-  <text class="bd" x="605" y="955" text-anchor="middle" font-weight="650" fill="var(--ink)">4a–4e  authority · deployment · spatial · regulated data · corridor · rate limit · economy · supply chain</text>
-  <text class="edge" x="605" y="982" text-anchor="middle">ASI04, ASI08</text>
-  <rect x="42" y="1020" width="1256" height="28" rx="8" fill="var(--line-soft)" stroke="none"/>
-  <text class="grp" x="58" y="1039">Tiering and envelope</text>
-  <path class="link" d="M380 1086 h86 v28 h-82" marker-end="url(#a)"/>
-  <text class="bd" x="480" y="1077" text-anchor="start" font-weight="650" fill="var(--ink)">5  assignTier(request)</text>
-  <text class="edge" x="480" y="1132" text-anchor="start">→ ApprovalTier + RiskTier + escalationReasons. Pure function; a tier only ever ratchets up.</text>
-  <path class="link" d="M380 1172 H830" marker-end="url(#a)"/>
-  <text class="bd" x="605" y="1163" text-anchor="middle" font-weight="650" fill="var(--ink)">5b–5f  CSML escalation · simulation evidence · SafetyPermitPlugin · attestation · verifiable compute</text>
-  <text class="edge" x="605" y="1190" text-anchor="middle">SafetyPermitPlugin is fail-closed</text>
-  <path class="link" d="M380 1230 H830" marker-end="url(#a)"/>
-  <text class="bd" x="605" y="1221" text-anchor="middle" font-weight="650" fill="var(--ink)">6b  argInjectionDetector.analyze(params)</text>
-  <text class="edge" x="605" y="1248" text-anchor="middle">ASI05 — code execution smuggled through a parameter</text>
-  <path class="link" d="M380 1288 h86 v28 h-82" marker-end="url(#a)"/>
-  <text class="bd" x="480" y="1279" text-anchor="start" font-weight="650" fill="var(--ink)">6c–6e  effective envelope = min(token constraints, dynamic overrides)</text>
-  <text class="edge" x="480" y="1334" text-anchor="start">an override may only tighten</text>
+  <text class="bd" x="480" y="869" text-anchor="start" font-weight="650" fill="var(--ink)">3  revocation check</text>
+  <text class="edge" x="480" y="924" text-anchor="start">fail-closed: an unknown revocation state denies</text>
+  <path class="link" d="M380 964 h86 v28 h-82" marker-end="url(#a)"/>
+  <text class="bd" x="480" y="955" text-anchor="start" font-weight="650" fill="var(--ink)">4  validateCapabilityToken()</text>
+  <text class="edge" x="480" y="1010" text-anchor="start">Ed25519 signature · expiry · resource glob · actions list  (ASI02)</text>
+  <path class="link" d="M380 1050 H830" marker-end="url(#a)"/>
+  <text class="bd" x="605" y="1041" text-anchor="middle" font-weight="650" fill="var(--ink)">4a–4e  authority · deployment · spatial · regulated data · corridor · rate limit · economy · supply chain</text>
+  <text class="edge" x="605" y="1068" text-anchor="middle">ASI04, ASI08</text>
+  <rect x="42" y="1106" width="1256" height="28" rx="8" fill="var(--line-soft)" stroke="none"/>
+  <text class="grp" x="58" y="1125">Tiering and envelope</text>
+  <path class="link" d="M380 1172 h86 v28 h-82" marker-end="url(#a)"/>
+  <text class="bd" x="480" y="1163" text-anchor="start" font-weight="650" fill="var(--ink)">5  assignTier(request)</text>
+  <text class="edge" x="480" y="1218" text-anchor="start">→ ApprovalTier + RiskTier + escalationReasons. Pure function; a tier only ever ratchets up.</text>
+  <path class="link" d="M380 1258 H830" marker-end="url(#a)"/>
+  <text class="bd" x="605" y="1249" text-anchor="middle" font-weight="650" fill="var(--ink)">5b–5f  CSML escalation · simulation evidence · SafetyPermitPlugin · attestation · verifiable compute</text>
+  <text class="edge" x="605" y="1276" text-anchor="middle">SafetyPermitPlugin is fail-closed</text>
+  <path class="link" d="M380 1316 H830" marker-end="url(#a)"/>
+  <text class="bd" x="605" y="1307" text-anchor="middle" font-weight="650" fill="var(--ink)">6b  argInjectionDetector.analyze(params)</text>
+  <text class="edge" x="605" y="1334" text-anchor="middle">ASI05 — code execution smuggled through a parameter</text>
   <path class="link" d="M380 1374 h86 v28 h-82" marker-end="url(#a)"/>
-  <text class="bd" x="480" y="1365" text-anchor="start" font-weight="650" fill="var(--ink)">7  checkConstraints()</text>
-  <text class="edge" x="480" y="1420" text-anchor="start">force · velocity · torque · jerk · angular velocity · geofence · human presence · consequence limits</text>
+  <text class="bd" x="480" y="1365" text-anchor="start" font-weight="650" fill="var(--ink)">6c–6e  effective envelope = min(token constraints, dynamic overrides)</text>
+  <text class="edge" x="480" y="1420" text-anchor="start">an override may only tighten</text>
   <path class="link" d="M380 1460 h86 v28 h-82" marker-end="url(#a)"/>
-  <text class="bd" x="480" y="1451" text-anchor="start" font-weight="650" fill="var(--ink)">7b  checkForbiddenCombos(recentActions, action)</text>
-  <text class="edge" x="480" y="1506" text-anchor="start">filesystem.write → exec.run inside 60 s raises the required tier to T3_COMMIT</text>
-  <rect x="42" y="1544" width="1256" height="28" rx="8" fill="var(--line-soft)" stroke="none"/>
-  <text class="grp" x="58" y="1563">Outcome</text>
-  <text class="edge" x="1282" y="1563" text-anchor="end">decideBytier()</text>
-  <rect x="62" y="1610" width="238" height="76" rx="10" class="card"/>
-  <rect x="62" y="1610" width="238" height="76" rx="10" stroke="none" fill="var(--t0)" fill-opacity="var(--wash)"/>
-  <rect x="62" y="1611" width="4" height="74" rx="2" fill="var(--t0)"/>
-  <text class="bt mono" x="78" y="1632" fill="var(--t0)">allow</text>
-  <text class="bd" x="78" y="1651">T0_OBSERVE · T1_PREPARE</text>
-  <text class="bd" x="78" y="1666">auto-approved, with audit</text>
-  <path class="link" d="M380 1580 C380 1598 181 1588 181 1608" marker-end="url(#a)"/>
-  <rect x="308" y="1610" width="238" height="76" rx="10" class="card"/>
-  <rect x="308" y="1610" width="238" height="76" rx="10" stroke="none" fill="var(--t2)" fill-opacity="var(--wash)"/>
-  <rect x="308" y="1611" width="4" height="74" rx="2" fill="var(--t2)"/>
-  <text class="bt mono" x="324" y="1632" fill="var(--t2)">escalate</text>
-  <text class="bd" x="324" y="1651">T2_ACT</text>
-  <text class="bd" x="324" y="1666">30 s timeout, fallback deny</text>
-  <path class="link" d="M380 1580 C380 1598 427 1588 427 1608" marker-end="url(#a)"/>
-  <rect x="554" y="1610" width="238" height="76" rx="10" class="card"/>
-  <rect x="554" y="1610" width="238" height="76" rx="10" stroke="none" fill="var(--t3)" fill-opacity="var(--wash)"/>
-  <rect x="554" y="1611" width="4" height="74" rx="2" fill="var(--t3)"/>
-  <text class="bt mono" x="570" y="1632" fill="var(--t3)">escalate</text>
-  <text class="bd" x="570" y="1651">T3_COMMIT</text>
-  <text class="bd" x="570" y="1666">30 s timeout, fallback safe-stop</text>
-  <path class="link" d="M380 1580 C380 1598 673 1588 673 1608" marker-end="url(#a)"/>
-  <rect x="800" y="1610" width="238" height="76" rx="10" class="card"/>
-  <rect x="800" y="1610" width="238" height="76" rx="10" stroke="none" fill="var(--slate)" fill-opacity="var(--wash)"/>
-  <rect x="800" y="1611" width="4" height="74" rx="2" fill="var(--slate)"/>
-  <text class="bt mono" x="816" y="1632" fill="var(--slate)">deny</text>
-  <text class="bd" x="816" y="1651">any violation above</text>
-  <text class="bd" x="816" y="1666">reason + policyViolated</text>
-  <path class="link" d="M380 1580 C380 1598 919 1588 919 1608" marker-end="url(#a)"/>
-  <rect x="1046" y="1610" width="238" height="76" rx="10" class="card"/>
-  <rect x="1046" y="1610" width="238" height="76" rx="10" stroke="none" fill="var(--t1)" fill-opacity="var(--wash)"/>
-  <rect x="1046" y="1611" width="4" height="74" rx="2" fill="var(--t1)"/>
-  <text class="bt mono" x="1062" y="1632" fill="var(--t1)">transform</text>
-  <text class="bd" x="1062" y="1651">regulated-data fallback route</text>
-  <text class="bd" x="1062" y="1666">constraintOverrides</text>
-  <path class="link" d="M380 1580 C380 1598 1165 1588 1165 1608" marker-end="url(#a)"/>
-  <rect x="42" y="1720" width="1256" height="28" rx="8" fill="var(--line-soft)" stroke="none"/>
-  <text class="grp" x="58" y="1739">Evidence</text>
-  <path class="link" d="M380 1786 H1225" marker-end="url(#a)"/>
-  <text class="bd" x="802.5" y="1777" text-anchor="middle" font-weight="650" fill="var(--ink)">9  append policy.evaluated</text>
-  <text class="edge" x="802.5" y="1804" text-anchor="middle">and the approval.* / safety.* events raised along the way — append-only, previousHash chained</text>
-  <path class="link" d="M380 1844 H830" marker-end="url(#a)"/>
-  <text class="bd" x="605" y="1835" text-anchor="middle" font-weight="650" fill="var(--ink)">finalize() → economyPlugin.postIntercept()</text>
-  <text class="edge" x="605" y="1862" text-anchor="middle">settlement runs only on allow, and only after the primary audit acknowledges</text>
-  <text class="foot" x="40" y="1963">Derived from: packages/policy-gateway/src/gateway.ts (intercept L647, evaluateRequest L667, decideBytier L1752) · tier-assigner.ts · constraint-checker.ts · forbidden-combos.ts · plugin-failures.ts · regulated-data-policy.ts ·</text>
-  <text class="foot" x="40" y="1978">docs/conformance/owasp-asi-mapping.md</text>
+  <text class="bd" x="480" y="1451" text-anchor="start" font-weight="650" fill="var(--ink)">7  checkConstraints()</text>
+  <text class="edge" x="480" y="1506" text-anchor="start">force · velocity · torque · jerk · angular velocity · geofence · human presence · consequence limits</text>
+  <path class="link" d="M380 1546 h86 v28 h-82" marker-end="url(#a)"/>
+  <text class="bd" x="480" y="1537" text-anchor="start" font-weight="650" fill="var(--ink)">7b  checkForbiddenCombos(recentActions, action)</text>
+  <text class="edge" x="480" y="1592" text-anchor="start">filesystem.write → exec.run inside 60 s raises the required tier to T3_COMMIT</text>
+  <rect x="42" y="1630" width="1256" height="28" rx="8" fill="var(--line-soft)" stroke="none"/>
+  <text class="grp" x="58" y="1649">Outcome</text>
+  <text class="edge" x="1282" y="1649" text-anchor="end">decideBytier()</text>
+  <rect x="62" y="1696" width="238" height="76" rx="10" class="card"/>
+  <rect x="62" y="1696" width="238" height="76" rx="10" stroke="none" fill="var(--t0)" fill-opacity="var(--wash)"/>
+  <rect x="62" y="1697" width="4" height="74" rx="2" fill="var(--t0)"/>
+  <text class="bt mono" x="78" y="1718" fill="var(--t0)">allow</text>
+  <text class="bd" x="78" y="1737">T0_OBSERVE · T1_PREPARE</text>
+  <text class="bd" x="78" y="1752">auto-approved, with audit</text>
+  <path class="link" d="M380 1666 C380 1684 181 1674 181 1694" marker-end="url(#a)"/>
+  <rect x="308" y="1696" width="238" height="76" rx="10" class="card"/>
+  <rect x="308" y="1696" width="238" height="76" rx="10" stroke="none" fill="var(--t2)" fill-opacity="var(--wash)"/>
+  <rect x="308" y="1697" width="4" height="74" rx="2" fill="var(--t2)"/>
+  <text class="bt mono" x="324" y="1718" fill="var(--t2)">escalate</text>
+  <text class="bd" x="324" y="1737">T2_ACT</text>
+  <text class="bd" x="324" y="1752">30 s timeout, fallback deny</text>
+  <path class="link" d="M380 1666 C380 1684 427 1674 427 1694" marker-end="url(#a)"/>
+  <rect x="554" y="1696" width="238" height="76" rx="10" class="card"/>
+  <rect x="554" y="1696" width="238" height="76" rx="10" stroke="none" fill="var(--t3)" fill-opacity="var(--wash)"/>
+  <rect x="554" y="1697" width="4" height="74" rx="2" fill="var(--t3)"/>
+  <text class="bt mono" x="570" y="1718" fill="var(--t3)">escalate</text>
+  <text class="bd" x="570" y="1737">T3_COMMIT</text>
+  <text class="bd" x="570" y="1752">30 s timeout, fallback safe-stop</text>
+  <path class="link" d="M380 1666 C380 1684 673 1674 673 1694" marker-end="url(#a)"/>
+  <rect x="800" y="1696" width="238" height="76" rx="10" class="card"/>
+  <rect x="800" y="1696" width="238" height="76" rx="10" stroke="none" fill="var(--slate)" fill-opacity="var(--wash)"/>
+  <rect x="800" y="1697" width="4" height="74" rx="2" fill="var(--slate)"/>
+  <text class="bt mono" x="816" y="1718" fill="var(--slate)">deny</text>
+  <text class="bd" x="816" y="1737">any violation above</text>
+  <text class="bd" x="816" y="1752">reason + policyViolated</text>
+  <path class="link" d="M380 1666 C380 1684 919 1674 919 1694" marker-end="url(#a)"/>
+  <rect x="1046" y="1696" width="238" height="76" rx="10" class="card"/>
+  <rect x="1046" y="1696" width="238" height="76" rx="10" stroke="none" fill="var(--t1)" fill-opacity="var(--wash)"/>
+  <rect x="1046" y="1697" width="4" height="74" rx="2" fill="var(--t1)"/>
+  <text class="bt mono" x="1062" y="1718" fill="var(--t1)">transform</text>
+  <text class="bd" x="1062" y="1737">regulated-data fallback route</text>
+  <text class="bd" x="1062" y="1752">constraintOverrides</text>
+  <path class="link" d="M380 1666 C380 1684 1165 1674 1165 1694" marker-end="url(#a)"/>
+  <rect x="42" y="1806" width="1256" height="28" rx="8" fill="var(--line-soft)" stroke="none"/>
+  <text class="grp" x="58" y="1825">Evidence</text>
+  <path class="link" d="M380 1872 H1225" marker-end="url(#a)"/>
+  <text class="bd" x="802.5" y="1863" text-anchor="middle" font-weight="650" fill="var(--ink)">9  append policy.evaluated</text>
+  <text class="edge" x="802.5" y="1890" text-anchor="middle">and the approval.* / safety.* events raised along the way — append-only, previousHash chained</text>
+  <path class="link" d="M380 1930 H830" marker-end="url(#a)"/>
+  <text class="bd" x="605" y="1921" text-anchor="middle" font-weight="650" fill="var(--ink)">finalize() → economyPlugin.postIntercept()</text>
+  <text class="edge" x="605" y="1948" text-anchor="middle">settlement runs only on allow, and only after the primary audit acknowledges</text>
+  <text class="foot" x="40" y="2049">Derived from: packages/policy-gateway/src/gateway.ts (intercept, evaluateRequest, decideBytier) · tier-assigner.ts · constraint-checker.ts · forbidden-combos.ts · plugin-failures.ts · regulated-data-policy.ts ·</text>
+  <text class="foot" x="40" y="2064">docs/conformance/owasp-asi-mapping.md</text>
 </svg>

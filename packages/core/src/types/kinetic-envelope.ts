@@ -8,6 +8,7 @@
  * @module @sint/core/types/kinetic-envelope
  */
 
+import type { SintPhysicalConstraints } from "./capability-token.js";
 import type { ApprovalTier, SintRequest } from "./policy.js";
 
 /** Distinct deny code for physics vetoes where autonomy demand exceeds capacity. */
@@ -38,6 +39,8 @@ export interface KineticTightenedConstraints {
   readonly maxAngularVelocityRps?: number;
   readonly jointLimits?: readonly KineticJointLimit[];
   readonly proximityMinMeters?: number;
+  /** Additional ceilings on declared effects, intersected with signed limits. */
+  readonly consequenceConstraints?: SintPhysicalConstraints["consequenceConstraints"];
 }
 
 /** Result returned by an opt-in kinetic-envelope provider. */

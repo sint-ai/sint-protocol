@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { assert, describe, expect, it } from "vitest";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -10,9 +10,12 @@ import {
   kineticReceiptSchema,
   sintRequestSchema,
   type KineticEnvelopeResult,
+  type KineticTightenedConstraints,
   type SintRequest,
   type SupervisionLevel,
 } from "@pshkv/core";
+import { generateKeypair, generateUUIDv7, issueCapabilityToken, nowISO8601 } from "@pshkv/gate-capability-tokens";
+import { PolicyGateway } from "@pshkv/gate-policy-gateway";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const FIXTURE_PATH = resolve(
@@ -229,7 +232,7 @@ function computeReferenceEnvelope(vector: SoftwareVector): KineticEnvelopeResult
     environmentalCapacity: round3(environmentalCapacity),
     margin: round3(margin),
     capacityKnown,
-    // No TightenedConstraints field can express a software restriction.
+    // The original v0.1 profile exercises supervision only.
     tightenedConstraints: {},
     supervision: supervisionForMargin(margin, capacityKnown),
     rationale,
@@ -315,5 +318,55 @@ describe("Kinetic envelope conformance vectors — software/MCP profile", () => 
     // The arguments themselves differ, so a decision binding to them would too.
     const digest = (p: unknown) => createHash("sha256").update(JSON.stringify(p)).digest("hex");
     expect(digest(s9.request.params)).not.toBe(digest(stripped.request.params));
+  });
+});
+
+interface ConsequenceVector {
+  readonly id: string;
+  readonly signed?: KineticTightenedConstraints["consequenceConstraints"];
+  readonly kinetic?: KineticTightenedConstraints["consequenceConstraints"];
+  readonly context?: SintRequest["consequenceContext"];
+  readonly decision: DecisionAction;
+}
+
+describe("Software/MCP consequence ceilings at the gateway", () => {
+  const fixture = JSON.parse(readFileSync(
+    resolve(ROOT, "spec/kinetic-envelope/conformance/software-consequence-limits-v0.1.json"), "utf8",
+  )) as Pick<SintRequest, "resource" | "action" | "params"> & { vectors: ConsequenceVector[] };
+  const root = generateKeypair();
+  const agent = generateKeypair();
+
+  it.each(fixture.vectors)("$id", async ({ signed, kinetic, context, decision }) => {
+    const issued = issueCapabilityToken({
+      issuer: root.publicKey,
+      subject: agent.publicKey,
+      resource: fixture.resource,
+      actions: [fixture.action],
+      constraints: signed ? { consequenceConstraints: signed } : {},
+      delegationChain: { parentTokenId: null, depth: 0, attenuated: false },
+      expiresAt: new Date(Date.now() + 60_000).toISOString(),
+      revocable: false,
+    }, root.privateKey);
+    assert(issued.ok);
+    const token = issued.value;
+    const gateway = new PolicyGateway({
+      resolveToken: id => id === token.tokenId ? token : undefined,
+      kineticEnvelope: kinetic && {
+        computeEnvelope: async () => ({
+          autonomyDemand: 0.1, environmentalCapacity: 0.5, margin: 0.8,
+          capacityKnown: true, supervision: "stable", rationale: ["reduced capacity"],
+          tightenedConstraints: { consequenceConstraints: kinetic },
+        }),
+      },
+    });
+    const result = await gateway.intercept({
+      requestId: generateUUIDv7(), timestamp: nowISO8601(),
+      agentId: agent.publicKey, tokenId: token.tokenId,
+      resource: fixture.resource, action: fixture.action, params: fixture.params,
+      consequenceContext: context,
+    });
+    expect(result.action).toBe(decision);
+    expect(result.denial?.policyViolated).toBe(decision === "deny" ? "CONSTRAINT_VIOLATION" : undefined);
+    expect(token.constraints.consequenceConstraints).toEqual(signed);
   });
 });

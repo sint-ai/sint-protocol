@@ -78,8 +78,10 @@ The current change set implements the smallest safe slice:
   cannot authorize a request; callers must obtain admission and renewal through
   `PolicyGateway.intercept()` first.
 - `ContinuousEffectCoordinator` owns lease bookkeeping and invokes the gateway
-  for admission and every renewal. Renewal denial and deadline expiry invoke a
-  configured stop callback and emit rollback evidence. A renewal after
+  for admission and in-lease renewal. The host watches the renewal deadline
+  and calls `expire(leaseId)` if renewal is missed. The coordinator has no
+  background timer. Explicit expiry and renewal denial invoke the configured
+  stop callback and emit rollback evidence on success. A renewal at or after
   `expiresAt` stops the active lease and does not call `intercept()` again.
   That case is
   `packages/policy-gateway/__tests__/continuous-effect-coordinator.test.ts`.
@@ -106,8 +108,9 @@ The current change set implements the smallest safe slice:
 - [x] Add a gateway-facing lease coordinator that maps a successful admission or
   approval to one lease ID and action reference.
 - [x] Require each renewal to call `intercept()` with fresh `physicalContext`.
-- [x] Make missed renewal deadlines trigger the same safe-stop callback as explicit
-  revocation, with no bridge-local authorization logic.
+- [x] Route host-reported missed deadlines through the same safe-stop callback
+  as revocation detected at renewal. The [reference test](../../packages/conformance-tests/src/continuous-effect-lifecycle-conformance.test.ts)
+  exercises `expire(leaseId)` at `renewBy`.
 - [x] Add coordinator tests for denial-driven stop and terminal-state rejection.
 - [x] A renewal after `expiresAt` stops the active lease and does not call
   `intercept()` again.

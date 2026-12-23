@@ -62,6 +62,8 @@ y += 16
 band("Pre-authorization", "nothing is trusted yet, not even the token id")
 msg(1, 1, "sintRequestSchema.safeParse()", "invalid → deny MALFORMED_REQUEST",
     step="1")
+msg(1, 1, "Hardware E-stop triggered → deny HARDWARE_ESTOP_ACTIVE",
+    "Record safety.estop.triggered and skip plugin checks and token resolution.")
 msg(1, 3, "goalHijackDetector.analyze(params)",
     "ASI01 — deny GOAL_HIJACK at confidence ≥ 0.6", step="1a")
 msg(1, 3, "memoryIntegrity.check(history)",
@@ -144,7 +146,7 @@ for (name, acc), x in zip(LANES, LX):
 p += body
 p += k.foot(W, H, [
     "Derived from: packages/policy-gateway/src/gateway.ts "
-    "(intercept L647, evaluateRequest L667, decideBytier L1752) · "
+    "(intercept, evaluateRequest, decideBytier) · "
     "tier-assigner.ts · constraint-checker.ts · forbidden-combos.ts · "
     "plugin-failures.ts · regulated-data-policy.ts · "
     "docs/conformance/owasp-asi-mapping.md",

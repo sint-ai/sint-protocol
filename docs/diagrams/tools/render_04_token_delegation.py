@@ -2,8 +2,7 @@ import svgkit as k
 
 W, H = 1340, 726
 p = k.head(W, H, "SINT Protocol — capability token delegation",
-           "Every hop narrows the grant. There is no code path that widens "
-           "one.")
+           "The issuer and trusted chain verifier both require an existing geofence to remain unchanged.")
 
 HOPS = [
     ("Root token", "depth 0 · attenuated false", "brand",
@@ -29,7 +28,7 @@ HOPS = [
       ("actions", "[call]"),
       ("maxVelocityMps", "0.4           tightened"),
       ("maxForceNewtons", "50          inherited"),
-      ("geofence", "narrower polygon")]),
+      ("geofence", "initial polygon")]),
 ]
 
 x, y, cw, ch = 46, 134, 332, 262
@@ -56,7 +55,7 @@ for i, (title, meta, acc, fields) in enumerate(HOPS):
         ax = cx + cw
         p += k.link(f"M{ax + 4} {y + ch / 2} H{ax + 54}")
         p += [f'  <text class="edge" x="{ax + 29}" y="{y + ch / 2 - 12}"'
-              ' text-anchor="middle" class="edge mono">delegate</text>',
+              ' text-anchor="middle">delegate</text>',
               f'  <text class="edge" x="{ax + 29}" y="{y + ch / 2 + 24}"'
               ' text-anchor="middle">Capability</text>',
               f'  <text class="edge" x="{ax + 29}" y="{y + ch / 2 + 37}"'
@@ -76,7 +75,7 @@ p += k.card(dx + 4, y + 56, 228, 150, "depth 3 is the last hop",
 p += k.link(f"M{dx - 56} {y + ch / 2} H{dx}", soft=True)
 
 ry = y + ch + 34
-p += k.pane(46, ry, 1248, 232, "What delegateCapabilityToken() enforces at "
+p += k.pane(46, ry, 1248, 232, "Delegation rules and caveats at "
             "every hop — packages/capability-tokens/src/delegator.ts")
 rules = [
     ("actions", "restrictActions ∩ parent.actions. An empty intersection "
@@ -93,8 +92,8 @@ rules = [
      "fields narrow to a subset of the parent's lists."),
     ("parent must still hold", "the parent's signature and expiry are "
      "re-verified before any child token is issued."),
-    ("no amplification", "the module exposes delegate only. There is no "
-     "widen, grant or escalate operation to call."),
+    ("geofence", "A child can introduce a first geofence or inherit the parent polygon. "
+     "Replacement coordinates return INSUFFICIENT_PERMISSIONS."),
 ]
 cx, cy = 66, ry + 38
 for i, (name, text) in enumerate(rules):
@@ -116,7 +115,7 @@ for i, (name, text) in enumerate(rules):
 
 p += k.foot(W, H, [
     "Derived from: packages/capability-tokens/src/delegator.ts "
-    "(delegateCapabilityToken L225, attenuateConstraints L53) · "
+    "(delegateCapabilityToken, attenuateConstraints) · "
     "packages/core/src/types/capability-token.ts (SintCapabilityToken L402) · "
     "packages/core/src/constants/tiers.ts (MAX_DELEGATION_DEPTH)",
 ])

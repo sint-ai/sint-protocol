@@ -57,7 +57,7 @@
   </defs>
   <rect class="bg" width="1340" height="726"/>
   <text class="h1" x="40" y="48">SINT Protocol — capability token delegation</text>
-  <text class="sub" x="40" y="71">Every hop narrows the grant. There is no code path that widens one.</text>
+  <text class="sub" x="40" y="71">The issuer and trusted chain verifier both require an existing geofence to remain unchanged.</text>
   <rect x="46" y="134" width="332" height="262" rx="14" class="card" stroke-width="1.6"/>
   <rect x="46" y="134" width="332" height="262" rx="14" fill="var(--brand)" fill-opacity="var(--wash)" stroke="none"/>
   <text class="bt" x="64" y="166" font-size="15" fill="var(--brand)">Root token</text>
@@ -78,7 +78,7 @@
   <text class="bd mono" x="64" y="356" font-size="10.5" fill="var(--faint)">expiresAt</text>
   <text class="bd mono" x="196" y="356" font-size="10.5" fill="var(--ink)">2026-12-31</text>
   <path class="link" d="M382 265.0 H432" marker-end="url(#a)"/>
-  <text class="edge" x="407" y="253.0" text-anchor="middle" class="edge mono">delegate</text>
+  <text class="edge" x="407" y="253.0" text-anchor="middle">delegate</text>
   <text class="edge" x="407" y="289.0" text-anchor="middle">Capability</text>
   <text class="edge" x="407" y="302.0" text-anchor="middle">Token()</text>
   <rect x="438" y="134" width="332" height="262" rx="14" class="card" stroke-width="1.6"/>
@@ -101,7 +101,7 @@
   <text class="bd mono" x="456" y="356" font-size="10.5" fill="var(--faint)">expiresAt</text>
   <text class="bd mono" x="588" y="356" font-size="10.5" fill="var(--ink)">2026-06-30&#160;&#160;&#160;&#160; ≤ parent</text>
   <path class="link" d="M774 265.0 H824" marker-end="url(#a)"/>
-  <text class="edge" x="799" y="253.0" text-anchor="middle" class="edge mono">delegate</text>
+  <text class="edge" x="799" y="253.0" text-anchor="middle">delegate</text>
   <text class="edge" x="799" y="289.0" text-anchor="middle">Capability</text>
   <text class="edge" x="799" y="302.0" text-anchor="middle">Token()</text>
   <rect x="830" y="134" width="332" height="262" rx="14" class="card" stroke-width="1.6"/>
@@ -122,7 +122,7 @@
   <text class="bd mono" x="848" y="334" font-size="10.5" fill="var(--faint)">maxForceNewtons</text>
   <text class="bd mono" x="980" y="334" font-size="10.5" fill="var(--ink)">50&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;inherited</text>
   <text class="bd mono" x="848" y="356" font-size="10.5" fill="var(--faint)">geofence</text>
-  <text class="bd mono" x="980" y="356" font-size="10.5" fill="var(--ink)">narrower polygon</text>
+  <text class="bd mono" x="980" y="356" font-size="10.5" fill="var(--ink)">initial polygon</text>
   <rect x="1166" y="190" width="228" height="150" rx="10" class="card"/>
   <rect x="1166" y="190" width="228" height="150" rx="10" stroke="none" fill="var(--t3)" fill-opacity="var(--wash)"/>
   <rect x="1166" y="191" width="4" height="148" rx="2" fill="var(--t3)"/>
@@ -137,7 +137,7 @@
   <text class="bd" x="1182" y="336">nothing.</text>
   <path class="link soft" d="M1106 265.0 H1162" marker-end="url(#a)"/>
   <rect class="pane" x="46" y="430" width="1248" height="232" rx="14"/>
-  <text class="grp" x="62" y="452">What delegateCapabilityToken() enforces at every hop — packages/capability-tokens/src/delegator.ts</text>
+  <text class="grp" x="62" y="452">Delegation rules and caveats at every hop — packages/capability-tokens/src/delegator.ts</text>
   <text class="bt mono" x="66" y="468" font-size="12" fill="var(--brand)">actions</text>
   <text class="bd" x="66" y="485">restrictActions ∩ parent.actions. An empty intersection returns</text>
   <text class="bd" x="66" y="500">err(INSUFFICIENT_PERMISSIONS).</text>
@@ -158,9 +158,9 @@
   <text class="bt mono" x="66" y="612" font-size="12" fill="var(--brand)">parent must still hold</text>
   <text class="bd" x="66" y="629">the parent's signature and expiry are re-verified before any child token</text>
   <text class="bd" x="66" y="644">is issued.</text>
-  <text class="bt mono" x="680" y="612" font-size="12" fill="var(--brand)">no amplification</text>
-  <text class="bd" x="680" y="629">the module exposes delegate only. There is no widen, grant or escalate</text>
-  <text class="bd" x="680" y="644">operation to call.</text>
-  <text class="foot" x="40" y="697">Derived from: packages/capability-tokens/src/delegator.ts (delegateCapabilityToken L225, attenuateConstraints L53) · packages/core/src/types/capability-token.ts (SintCapabilityToken L402) · packages/core/src/constants/tiers.ts</text>
+  <text class="bt mono" x="680" y="612" font-size="12" fill="var(--brand)">geofence</text>
+  <text class="bd" x="680" y="629">A child can introduce a first geofence or inherit the parent polygon.</text>
+  <text class="bd" x="680" y="644">Replacement coordinates return INSUFFICIENT_PERMISSIONS.</text>
+  <text class="foot" x="40" y="697">Derived from: packages/capability-tokens/src/delegator.ts (delegateCapabilityToken, attenuateConstraints) · packages/core/src/types/capability-token.ts (SintCapabilityToken L402) · packages/core/src/constants/tiers.ts</text>
   <text class="foot" x="40" y="712">(MAX_DELEGATION_DEPTH)</text>
 </svg>

@@ -1758,8 +1758,8 @@ export class PolicyGateway {
       evidenceRefs: envelopeEvidenceRefs,
     });
 
-    // 7. Check physical constraints (with optional dynamic envelope overrides)
-    const constraintResult = checkConstraints(token, request, envelopeOverrides);
+    // 7. Enforce physical limits and both sets of consequence ceilings.
+    const constraintResult = checkConstraints(token, request, envelopeOverrides, tightened?.consequenceConstraints);
     if (!constraintResult.ok) {
       const violations = constraintResult.error;
       return attachEnvelopeBinding(
