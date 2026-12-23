@@ -1,7 +1,7 @@
 %% SINT Protocol — Request lifecycle for one SintRequest
 %% Source of truth: packages/policy-gateway/src/gateway.ts
-%%   intercept() L647, evaluateRequest() L667 (numbered steps are the code's own),
-%%   decideBytier() L1752, tier-assigner.ts, constraint-checker.ts,
+%%   intercept(), evaluateRequest() (numbered steps are the code's own),
+%%   decideBytier(), tier-assigner.ts, constraint-checker.ts,
 %%   forbidden-combos.ts, plugin-failures.ts
 sequenceDiagram
   autonumber
@@ -16,8 +16,13 @@ sequenceDiagram
   Note over GW: PluginFailureScope opens.<br/>Baseline tier on unexpected failure = T3_COMMIT
 
   GW->>GW: 1. sintRequestSchema.safeParse()
-  alt invalid
+  break invalid request
     GW-->>BR: deny MALFORMED_REQUEST
+  end
+
+  break executionContext.hardwareSafety.estopState == triggered
+    GW->>LG: safety.estop.triggered and policy.evaluated
+    GW-->>BR: deny HARDWARE_ESTOP_ACTIVE before token resolution
   end
 
   GW->>PL: 1a. goalHijackDetector.analyze(params) — ASI01
