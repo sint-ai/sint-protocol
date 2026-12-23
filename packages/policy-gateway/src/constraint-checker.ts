@@ -105,10 +105,11 @@ function tighter(tokenLimit: number | undefined, override: number | undefined): 
 }
 
 /**
- * Check all physical constraints for a request against a token.
+ * Check physical constraints and declared consequences for a request.
  *
  * @param overrides - Optional dynamic envelope overrides that further tighten
  *   the effective constraint limits. The effective limit is min(token, override).
+ * @param kineticLimits - Additional consequence ceilings supplied by the kinetic provider.
  *
  * @example
  * ```ts
@@ -122,6 +123,7 @@ export function checkConstraints(
   token: SintCapabilityToken,
   request: SintRequest,
   overrides?: EnvelopeOverrides,
+  kineticLimits?: SintCapabilityToken["constraints"]["consequenceConstraints"],
 ): Result<true, ConstraintViolation[]> {
   const context = extractPhysicalContext(request);
   const violations: ConstraintViolation[] = [];
@@ -196,16 +198,23 @@ export function checkConstraints(
     });
   }
 
-  const consequenceLimits = token.constraints.consequenceConstraints;
+  const signedLimits = token.constraints.consequenceConstraints;
   const consequence = request.consequenceContext;
-  if (consequenceLimits && !consequence) {
+  if ((signedLimits || kineticLimits) && !consequence) {
     violations.push({
       constraint: "consequenceContext",
       limit: "required",
       actual: "missing",
-      message: "Signed consequence constraints require an explicit consequence declaration",
+      message: signedLimits
+        ? "Signed consequence constraints require an explicit consequence declaration"
+        : "Kinetic consequence constraints require an explicit consequence declaration",
     });
-  } else if (consequenceLimits && consequence) {
+  }
+
+  // Intersect the two policies by requiring both to pass. This also rejects
+  // disjoint currencies without conversion or rewriting the signed token.
+  for (const [source, consequenceLimits] of [["token", signedLimits], ["kinetic", kineticLimits]] as const) {
+    if (!consequenceLimits || !consequence) continue;
     const reversibilityOrder = { reversible: 0, compensatable: 1, irreversible: 2 } as const;
     if (
       consequenceLimits.maxReversibility !== undefined &&
@@ -215,7 +224,7 @@ export function checkConstraints(
         constraint: "maxReversibility",
         limit: consequenceLimits.maxReversibility,
         actual: consequence.reversibility,
-        message: `Action reversibility ${consequence.reversibility} exceeds token limit ${consequenceLimits.maxReversibility}`,
+        message: `Action reversibility ${consequence.reversibility} exceeds ${source} limit ${consequenceLimits.maxReversibility}`,
       });
     }
 
@@ -240,7 +249,7 @@ export function checkConstraints(
           constraint: "maxMonetaryValue",
           limit: `${monetaryLimit.amount} ${monetaryLimit.currency}`,
           actual: `${monetaryValue.amount} ${monetaryValue.currency}`,
-          message: "Monetary exposure exceeds the signed token limit or uses a different currency",
+          message: `Monetary exposure exceeds the ${source === "token" ? "signed token" : source} limit or uses a different currency`,
         });
       }
     } else if (monetaryLimit) {

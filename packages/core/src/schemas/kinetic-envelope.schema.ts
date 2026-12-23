@@ -8,6 +8,7 @@
  */
 
 import { z } from "zod";
+import { physicalConstraintsSchema } from "./capability-token.schema.js";
 import { ApprovalTier, KINETIC_CAPACITY_EXCEEDED } from "../types/index.js";
 
 export const supervisionLevelSchema = z.enum([
@@ -33,6 +34,10 @@ export const kineticTightenedConstraintsSchema = z.object({
   maxAngularVelocityRps: z.number().min(0).optional(),
   jointLimits: z.array(kineticJointLimitSchema).optional(),
   proximityMinMeters: z.number().min(0).optional(),
+  consequenceConstraints: physicalConstraintsSchema.shape.consequenceConstraints.unwrap()
+    .refine(limits => Object.values(limits).some(value => value !== undefined), "Expected a consequence limit")
+    .refine(limits => Number.isFinite(limits.maxMonetaryValue?.amount ?? 0), "Expected a finite monetary limit")
+    .optional(),
 }).strict();
 
 export const kineticEnvelopeResultSchema = z.object({

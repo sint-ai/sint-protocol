@@ -124,6 +124,24 @@ describe("kinetic tightened-constraint min-merge", () => {
     expect(decision.denial?.reason).toContain("exceeds limit 0.5rad/s");
   });
 
+  it.each([
+    {},
+    { maxAffectedEntities: 0 },
+    { maxPropagationDepth: -1 },
+    { maxOperationalDurationMs: 1.5 },
+    { maxReversibility: "unknown" },
+    { maxMonetaryValue: { amount: Infinity, currency: "USD" } },
+    { maxAffectedEntities: 1, allowedPaths: ["/tmp"] },
+  ])("fails closed on malformed kinetic consequence limits %j", async limits => {
+    const token = makeToken({});
+    const decision = await new PolicyGateway({
+      resolveToken: () => token,
+      kineticEnvelope: plugin({ consequenceConstraints: limits } as KineticTightenedConstraints),
+    }).intercept(request(token, {}));
+    expect(decision.action).toBe("deny");
+    expect(decision.denial?.policyViolated).toBe("KINETIC_ENVELOPE_UNAVAILABLE");
+  });
+
   it("leaves a token-legal command allowed when no kinetic plugin is registered", async () => {
     const token = makeToken({ maxVelocityMps: 2 });
     const decision = await new PolicyGateway({

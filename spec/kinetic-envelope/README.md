@@ -33,6 +33,7 @@ export interface TightenedConstraints {
   maxAngularVelocityRps?: number;
   jointLimits?: JointLimit[];
   proximityMinMeters?: number;
+  consequenceConstraints?: SintPhysicalConstraints["consequenceConstraints"];
 }
 
 export interface KineticEnvelopeResult {
@@ -198,9 +199,22 @@ export const SOFTWARE_AGENT_REFERENCE_V0_1 = {
 // As in ROS2, capacityKnown === false clamps supervision to at least "assisted".
 ```
 
-**Tightening.** None. No `TightenedConstraints` field expresses a software restriction, so `tightenedAtMost` is empty in every vector. The profile governs through `supervision` alone.
+**Tightening.** The original nine vectors exercise supervision alone and keep `tightenedAtMost` empty. The separate consequence vectors below exercise the gateway with provider-supplied ceilings.
 
 **Named for v0.2.** Two choices in this profile are deliberately coarse. A delete of anything vetoes, because `irreversibility` 1.0 exceeds its 0.7 ceiling even in a scratch directory; the profile cannot tell a temp file from a database. And there is no cost dimension, so a tool such as `domain_register` reads as a write (escalates to `assisted`) where the MCP bridge's own classification puts it at T3. Both over-escalate to a human rather than under-supervise, so they ship as named gaps.
+
+### Optional software consequence limits
+
+A provider can return `tightenedConstraints.consequenceConstraints` when capacity drops. The [gateway vectors](conformance/software-consequence-limits-v0.1.json) hold supervision stable to isolate the effect of these limits. For example, a token permitting four affected entities normally sends a two-entity request for review. A provider ceiling of one denies that same request before approval.
+
+The gateway checks the declared `request.consequenceContext` against both the token and the provider. Each can introduce a limit independently. Neither can relax the other.
+
+- The smaller maximum applies to affected entities, operational duration in milliseconds and propagation depth. Equality passes, including zero propagation.
+- Reversibility runs from `reversible` through `compensatable` to `irreversible`. The less severe maximum wins.
+- Monetary amounts must satisfy both ceilings in the stated currency. Different required currencies have no common permitted value.
+- Missing declarations, missing bounded values and exceeded ceilings produce `CONSTRAINT_VIOLATION`. An invalid provider result, including an empty consequence block, produces `KINETIC_ENVELOPE_UNAVAILABLE`. A valid silent veto still produces `KINETIC_CAPACITY_EXCEEDED`.
+
+The vectors supply `signed` from a signed token, `kinetic` from the provider and `context` from the request. They test admission only. The stock MCP interceptor supplies no consequence declaration, so enabling these limits on that path denies the call until a trusted integration supplies one. Tool arguments cannot supply the declaration. These limits give no guarantee about which files a downstream tool touches. Filesystem containment would require an executor that enforces the boundary before each effect. The scratch-delete rule stays unchanged.
 
 ## Conformance
 
@@ -223,7 +237,4 @@ Same normative fields as ROS2. The runner additionally parses every vector's `re
 
 ## Scope and next steps
 
-1. This slice: types, receipt shape, reference profile, six vectors, deny code. No gateway change.
-2. Place the types where they fit the tree, add the receipt shape validator.
-3. Add a conformance runner over the JSON above.
-4. Wire `supervision` into `assignTier` as a floor, behind the opt-in plugin, once the vectors pass.
+The gateway applies the supervision floor and the supported physical and consequence limits when a provider is registered. The reference profiles leave scoring to the provider. Joint limits, minimum proximity and executor-enforced filesystem containment remain open.
