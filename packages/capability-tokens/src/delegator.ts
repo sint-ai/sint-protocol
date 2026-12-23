@@ -12,6 +12,7 @@
  */
 
 import {
+  canonicalJsonStringify,
   type CapabilityTokenError,
   type Ed25519PublicKey,
   type ISO8601,
@@ -59,7 +60,11 @@ function attenuateConstraints(
   return {
     maxForceNewtons: minOptional(parent.maxForceNewtons, tighten.maxForceNewtons),
     maxVelocityMps: minOptional(parent.maxVelocityMps, tighten.maxVelocityMps),
-    geofence: tighten.geofence ?? parent.geofence,
+    maxTorqueNm: minOptional(parent.maxTorqueNm, tighten.maxTorqueNm),
+    maxJerkMps3: minOptional(parent.maxJerkMps3, tighten.maxJerkMps3),
+    maxAngularVelocityRps: minOptional(parent.maxAngularVelocityRps, tighten.maxAngularVelocityRps),
+    contactForceThresholdN: minOptional(parent.contactForceThresholdN, tighten.contactForceThresholdN),
+    geofence: parent.geofence ?? tighten.geofence,
     timeWindow: parent.timeWindow, // Cannot widen time window
     maxRepetitions: minOptional(parent.maxRepetitions, tighten.maxRepetitions),
     requiresHumanPresence:
@@ -262,6 +267,14 @@ export function delegateCapabilityToken(
     } else {
       expiresAt = params.expiresAt;
     }
+  }
+
+  // Match trust-chain verification. Without a polygon containment proof,
+  // only a first geofence or the unchanged parent boundary is supported.
+  const parentFence = parentToken.constraints.geofence;
+  const requestedFence = params.tightenConstraints?.geofence;
+  if (parentFence && requestedFence && canonicalJsonStringify(parentFence) !== canonicalJsonStringify(requestedFence)) {
+    return err("INSUFFICIENT_PERMISSIONS");
   }
 
   // Attenuate constraints
