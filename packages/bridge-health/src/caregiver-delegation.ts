@@ -8,10 +8,13 @@
  * @module @pshkv/bridge-health/caregiver-delegation
  */
 
-import type { CapabilityToken } from "@pshkv/gate-capability-tokens";
-import { ApprovalTier } from "@pshkv/core";
+import { nowISO8601, type CapabilityToken } from "@pshkv/gate-capability-tokens";
 import type { FHIRResourceType } from "./fhir-mapper.js";
-import type { HealthKitDataType, DataSensitivity } from "./healthkit-mapper.js";
+import { DataSensitivity, type HealthKitDataType } from "./healthkit-mapper.js";
+
+function toIso8601(date: Date): string {
+  return date.toISOString().replace(/\.(\d{3})Z$/, ".$1000Z");
+}
 
 /**
  * Caregiver relationship types.
@@ -139,10 +142,9 @@ export function createCaregiverDelegationToken(
   const actions = scope === "read-write" ? ["read", "create", "update"] : ["read"];
   
   // Determine tier based on sensitivity and emergency override
-  const maxSensitivity = options?.maxSensitivity ?? "MEDICAL";
+  const maxSensitivity = options?.maxSensitivity ?? DataSensitivity.MEDICAL;
   const emergencyOverride = options?.emergencyOverride ?? false;
-  const tier = emergencyOverride ? ApprovalTier.T3_COMMIT : ApprovalTier.T2_ACT;
-  
+
   // Construct resource URI pattern
   // For FHIR: fhir://*/{ResourceType1,ResourceType2}/*
   // For HealthKit: healthkit://local/{DataType1,DataType2}
@@ -157,9 +159,8 @@ export function createCaregiverDelegationToken(
     subject: delegate,
     resource: resourcePattern,
     actions,
-    tier,
-    issuedAt: now,
-    expiresAt,
+    issuedAt: nowISO8601(),
+    expiresAt: toIso8601(expiresAt),
     caregiverDelegation: {
       delegator,
       delegate,
@@ -193,7 +194,7 @@ export function renewCaregiverDelegation(
 ): CaregiverDelegationToken {
   return {
     ...token,
-    expiresAt: newExpiry,
+    expiresAt: toIso8601(newExpiry),
     caregiverDelegation: {
       ...token.caregiverDelegation,
       validPeriod: {
@@ -226,7 +227,7 @@ export async function revokeCaregiverDelegation(
   
   // Create revocation payload
   const payload = {
-    tokenId: token.id ?? "",
+    tokenId: token.tokenId ?? "",
     revokedAt: revokedAt.toISOString(),
     revokedBy,
     delegator: token.caregiverDelegation.delegator,
@@ -238,7 +239,7 @@ export async function revokeCaregiverDelegation(
   const proof = Buffer.from(JSON.stringify(payload)).toString("base64");
   
   return {
-    tokenId: token.id ?? "",
+    tokenId: token.tokenId ?? "",
     revokedAt,
     revokedBy,
     proof,
@@ -323,10 +324,10 @@ function isSensitivityPermitted(
   ceiling: DataSensitivity
 ): boolean {
   const sensitivityLevels: Record<DataSensitivity, number> = {
-    PUBLIC: 0,
-    PERSONAL: 1,
-    RAW: 2,
-    MEDICAL: 3,
+    [DataSensitivity.PUBLIC]: 0,
+    [DataSensitivity.PERSONAL]: 1,
+    [DataSensitivity.RAW]: 2,
+    [DataSensitivity.MEDICAL]: 3,
   };
   
   return sensitivityLevels[requested] <= sensitivityLevels[ceiling];

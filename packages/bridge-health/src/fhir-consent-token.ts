@@ -7,9 +7,12 @@
  * @module @pshkv/bridge-health/fhir-consent-token
  */
 
-import type { CapabilityToken } from "@pshkv/gate-capability-tokens";
-import { ApprovalTier } from "@pshkv/core";
+import { nowISO8601, type CapabilityToken } from "@pshkv/gate-capability-tokens";
 import type { FHIRResourceType } from "./fhir-mapper.js";
+
+function toIso8601(date: Date): string {
+  return date.toISOString().replace(/\.(\d{3})Z$/, ".$1000Z");
+}
 
 /**
  * FHIR Consent provision decision (FHIR R5).
@@ -133,20 +136,13 @@ export function createFHIRConsentToken(
 ): Partial<FHIRConsentToken> {
   const now = new Date();
   const expiresAt = validUntil ?? new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000); // 30 days default
-  
-  // Determine tier based on resource types
-  // Medical resources (MedicationRequest, Consent) require T2
-  const medicalResources: FHIRResourceType[] = ["MedicationRequest", "Consent"];
-  const requiresT2 = resourceTypes.some(rt => medicalResources.includes(rt));
-  const tier = requiresT2 ? ApprovalTier.T2_ACT : ApprovalTier.T1_PREPARE;
-  
+
   return {
     subject: grantee,
     resource: `fhir://*/${resourceTypes.join(",")}`, // Wildcard for multiple resource types
     actions,
-    tier,
-    issuedAt: now,
-    expiresAt,
+    issuedAt: nowISO8601(),
+    expiresAt: toIso8601(expiresAt),
     fhirConsent: {
       consentId: options?.consentId,
       grantor,
@@ -235,7 +231,7 @@ export async function revokeFHIRConsent(
   
   // Create revocation payload
   const payload = {
-    tokenId: token.id ?? "",
+    tokenId: token.tokenId ?? "",
     revokedBy,
     revokedAt: revokedAt.toISOString(),
   };
@@ -245,7 +241,7 @@ export async function revokeFHIRConsent(
   const proof = Buffer.from(JSON.stringify(payload)).toString("base64");
   
   return {
-    tokenId: token.id ?? "",
+    tokenId: token.tokenId ?? "",
     revokedBy,
     revokedAt,
     proof,

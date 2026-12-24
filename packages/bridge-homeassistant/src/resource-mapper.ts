@@ -146,6 +146,10 @@ export function extractEntityIdFromMCP(
   toolName: string,
   toolInput: Record<string, unknown>
 ): string | undefined {
+  if (!toolName) {
+    return undefined;
+  }
+
   // Home Assistant MCP Server uses 'entity_id' parameter
   if (typeof toolInput.entity_id === "string") {
     return toolInput.entity_id;

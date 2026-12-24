@@ -208,15 +208,15 @@ function escalateTier(baseTier: ApprovalTier, escalation: number): ApprovalTier 
   }[baseTier];
   
   const escalatedValue = Math.min(3, tierValue + escalation);
-  
+
   const tiers = [
     ApprovalTier.T0_OBSERVE,
     ApprovalTier.T1_PREPARE,
     ApprovalTier.T2_ACT,
     ApprovalTier.T3_COMMIT,
-  ];
-  
-  return tiers[escalatedValue];
+  ] as const;
+
+  return tiers[escalatedValue] ?? ApprovalTier.T3_COMMIT;
 }
 
 /**
@@ -288,7 +288,10 @@ export function parseFHIRUrl(fhirUrl: string): {
   if (!match) return null;
   
   const [, serverUrl, resourceType, resourceId] = match;
-  
+  if (!serverUrl || !resourceType) {
+    return null;
+  }
+
   // Validate resource type
   const validTypes: FHIRResourceType[] = [
     "Patient", "Observation", "Condition", "MedicationRequest",
@@ -296,11 +299,11 @@ export function parseFHIRUrl(fhirUrl: string): {
     "DiagnosticReport", "DocumentReference", "Encounter",
     "Procedure", "CarePlan", "Goal", "Consent",
   ];
-  
+
   if (!validTypes.includes(resourceType as FHIRResourceType)) {
     return null;
   }
-  
+
   return {
     serverUrl,
     resourceType: resourceType as FHIRResourceType,

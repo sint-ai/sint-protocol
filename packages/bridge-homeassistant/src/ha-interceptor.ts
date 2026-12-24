@@ -11,9 +11,8 @@
  * @module @pshkv/bridge-homeassistant/interceptor
  */
 
-import type { PolicyGateway, PolicyContext, PolicyDecision } from "@pshkv/gate-policy-gateway";
-import type { CapabilityToken } from "@pshkv/gate-capability-tokens";
-import { ApprovalTier } from "@pshkv/core";
+import type { PolicyDecision, SintRequest } from "@pshkv/core";
+import { generateUUIDv7, nowISO8601 } from "@pshkv/gate-capability-tokens";
 import {
   parseEntityId,
   mapServiceCallToSint,
@@ -22,14 +21,24 @@ import {
   isSafetyCritical,
   type SintResourceMapping,
 } from "./resource-mapper.js";
+import { getProfileForDomain } from "./consumer-profiles.js";
+
+/** Minimal gateway surface so tests can stub intercept() without constructing PolicyGateway. */
+export interface HAGatewayLike {
+  intercept(request: SintRequest): Promise<PolicyDecision>;
+}
 
 export interface HAInterceptorConfig {
   /** Home Assistant instance hostname (default: 'homeassistant.local') */
   homeAssistantHost?: string;
   /** SINT Policy Gateway instance */
-  policyGateway: PolicyGateway;
-  /** Agent DID (e.g., 'did:key:z6Mk...') */
-  agentDid: string;
+  policyGateway: HAGatewayLike;
+  /** Agent Ed25519 public key. `agentDid` is accepted as a compatibility alias. */
+  agentId?: string;
+  /** Agent DID or public key used when `agentId` is omitted. */
+  agentDid?: string;
+  /** Capability token bound to this interceptor. Required for gateway evaluation. */
+  tokenId: string;
   /** Enable verbose logging for debugging */
   debug?: boolean;
 }
@@ -43,6 +52,16 @@ export interface MCPToolResult {
   success: boolean;
   result?: unknown;
   error?: string;
+  decision?: PolicyDecision;
+}
+
+export interface HACapabilityTokenTemplate {
+  readonly subject: string;
+  readonly resource: string;
+  readonly actions: readonly string[];
+  readonly constraints: Record<string, never>;
+  readonly expiresAt: string;
+  readonly issuedAt: string;
 }
 
 /**
@@ -51,38 +70,27 @@ export interface MCPToolResult {
  * Wraps the Home Assistant MCP Server and intercepts all tool calls.
  * Each call is mapped to a SINT resource + action, checked against Policy Gateway,
  * and either allowed, denied, or escalated for human approval.
- *
- * @example
- * ```ts
- * const interceptor = new HAInterceptor({
- *   policyGateway,
- *   agentDid: 'did:key:z6Mk...',
- *   homeAssistantHost: 'homeassistant.local',
- * });
- *
- * // Intercept an MCP tool call from Claude
- * const result = await interceptor.intercept({
- *   toolName: 'call_service',
- *   toolInput: {
- *     domain: 'lock',
- *     service: 'unlock',
- *     entity_id: 'lock.front_door',
- *   },
- * });
- * ```
  */
 export class HAInterceptor {
-  private readonly config: Required<HAInterceptorConfig>;
-  
+  private readonly config: {
+    readonly homeAssistantHost: string;
+    readonly policyGateway: HAGatewayLike;
+    readonly agentId: string;
+    readonly tokenId: string;
+    readonly debug: boolean;
+  };
+
   constructor(config: HAInterceptorConfig) {
+    const agentId = config.agentId ?? config.agentDid ?? "";
     this.config = {
       homeAssistantHost: config.homeAssistantHost ?? "homeassistant.local",
       policyGateway: config.policyGateway,
-      agentDid: config.agentDid,
+      agentId,
+      tokenId: config.tokenId,
       debug: config.debug ?? false,
     };
   }
-  
+
   /**
    * Intercept a Home Assistant MCP tool call.
    * Routes through Policy Gateway for authorization before execution.
@@ -92,35 +100,56 @@ export class HAInterceptor {
    */
   async intercept(call: MCPToolCall): Promise<MCPToolResult> {
     this.log(`Intercepting MCP tool call: ${call.toolName}`);
-    
-    // Extract entity ID and service from MCP parameters
+
+    if (!this.config.agentId || !this.config.tokenId) {
+      return {
+        success: false,
+        error: "Access denied by SINT Policy Gateway: missing agent identity or capability token",
+      };
+    }
+
     const entityId = extractEntityIdFromMCP(call.toolName, call.toolInput);
     const service = extractServiceFromMCP(call.toolInput);
-    
+
     if (!entityId || !service) {
       return {
         success: false,
         error: "Could not extract entity_id or service from MCP tool call",
       };
     }
-    
-    // Parse entity and map to SINT resource
-    const entity = parseEntityId(entityId);
+
+    let entity;
+    try {
+      entity = parseEntityId(entityId);
+    } catch {
+      return {
+        success: false,
+        error: `Invalid Home Assistant entity ID: ${entityId}`,
+      };
+    }
+
+    if (!getProfileForDomain(entity.domain)) {
+      return {
+        success: false,
+        error: `Unrecognized Home Assistant domain: ${entity.domain}`,
+      };
+    }
+
     const mapping = mapServiceCallToSint(
       { entity, service, serviceData: call.toolInput },
-      this.config.homeAssistantHost
+      this.config.homeAssistantHost,
     );
-    
+
     this.log(`Mapped to SINT resource: ${mapping.resource}, action: ${mapping.action}, tier: ${mapping.tier}`);
-    
-    // Create Policy Gateway context
-    const policyContext: PolicyContext = {
-      agentDid: this.config.agentDid,
+
+    const request: SintRequest = {
+      requestId: generateUUIDv7(),
+      timestamp: nowISO8601(),
+      agentId: this.config.agentId,
+      tokenId: this.config.tokenId,
       resource: mapping.resource,
       action: mapping.action,
-      tier: mapping.tier,
-      timestamp: new Date(),
-      metadata: {
+      params: {
         mcpToolName: call.toolName,
         haEntity: entity.entityId,
         haDomain: entity.domain,
@@ -128,60 +157,61 @@ export class HAInterceptor {
         safetyCritical: isSafetyCritical(entity.domain),
         ...mapping.context,
       },
+      executionContext: {
+        bridgeId: "homeassistant",
+        bridgeProtocol: "home-assistant-mcp",
+      },
     };
-    
-    // Route through Policy Gateway
-    const decision = await this.config.policyGateway.evaluatePolicy(policyContext);
-    
-    this.log(`Policy decision: ${decision.decision}`);
-    
-    // Handle decision
-    switch (decision.decision) {
+
+    const decision = await this.config.policyGateway.intercept(request);
+
+    this.log(`Policy decision: ${decision.action}`);
+
+    switch (decision.action) {
       case "allow":
-        // Proceed with service call (delegate to actual HA MCP Server)
-        return await this.executeServiceCall(call, mapping);
-      
+      case "transform":
+        return await this.executeServiceCall(call, mapping, decision);
+
       case "deny":
         return {
           success: false,
-          error: `Access denied by SINT Policy Gateway: ${decision.reason ?? "Insufficient permissions"}`,
+          decision,
+          error: `Access denied by SINT Policy Gateway: ${decision.denial?.reason ?? "Insufficient permissions"}`,
         };
-      
+
       case "escalate":
         return {
           success: false,
-          error: `Human approval required (${mapping.tier}): ${decision.reason ?? "Action requires explicit authorization"}`,
+          decision,
+          error: `Human approval required (${mapping.tier}): ${decision.escalation?.reason ?? "Action requires explicit authorization"}`,
         };
-      
+
       default:
         return {
           success: false,
-          error: `Unknown policy decision: ${decision.decision}`,
+          decision,
+          error: `Unknown policy decision: ${String((decision as PolicyDecision).action)}`,
         };
     }
   }
-  
+
   /**
    * Execute the actual Home Assistant service call.
    * This is called AFTER Policy Gateway approval.
    *
    * In production, this would delegate to the official Home Assistant MCP Server.
    * For now, returns a placeholder success response.
-   *
-   * @param call - Original MCP tool call
-   * @param mapping - SINT resource mapping
-   * @returns Service call execution result
    */
   private async executeServiceCall(
-    call: MCPToolCall,
-    mapping: SintResourceMapping
+    _call: MCPToolCall,
+    mapping: SintResourceMapping,
+    decision: PolicyDecision,
   ): Promise<MCPToolResult> {
     this.log(`Executing HA service call: ${mapping.action} on ${mapping.resource}`);
-    
-    // TODO: Delegate to official Home Assistant MCP Server
-    // For Phase 1, return success placeholder
+
     return {
       success: true,
+      decision,
       result: {
         message: `Service call executed: ${mapping.action} on ${mapping.context?.entityId}`,
         tier: mapping.tier,
@@ -189,10 +219,7 @@ export class HAInterceptor {
       },
     };
   }
-  
-  /**
-   * Log debug message if debug mode enabled.
-   */
+
   private log(message: string): void {
     if (this.config.debug) {
       console.log(`[HAInterceptor] ${message}`);
@@ -201,32 +228,29 @@ export class HAInterceptor {
 }
 
 /**
- * Create a capability token for a Home Assistant service call.
- * Used when pre-authorizing common actions (e.g., "lights on between 6 AM - 11 PM").
- *
- * @param agentDid - Agent DID requesting access
- * @param entityId - Home Assistant entity ID
- * @param service - Home Assistant service name
- * @param validUntil - Token expiration (default: 30 days)
- * @returns Capability token for Policy Gateway
+ * Create a capability-token template for a Home Assistant service call.
+ * The returned object is not a signed token; callers must issue it through
+ * `@pshkv/gate-capability-tokens`.
  */
 export function createHACapabilityToken(
   agentDid: string,
   entityId: string,
   service: string,
-  validUntil?: Date
-): Partial<CapabilityToken> {
+  validUntil?: Date,
+): HACapabilityTokenTemplate {
   const entity = parseEntityId(entityId);
   const mapping = mapServiceCallToSint({ entity, service });
-  
-  const expiresAt = validUntil ?? new Date(Date.now() + 30 * 24 * 60 * 60 * 1000); // 30 days
-  
+  const issuedAt = nowISO8601();
+  const expiresAt = validUntil
+    ? validUntil.toISOString().replace(/\.(\d{3})Z$/, ".$1000Z")
+    : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().replace(/\.(\d{3})Z$/, ".$1000Z");
+
   return {
     subject: agentDid,
     resource: mapping.resource,
     actions: [mapping.action],
-    tier: mapping.tier,
-    issuedAt: new Date(),
+    constraints: {},
+    issuedAt,
     expiresAt,
   };
 }

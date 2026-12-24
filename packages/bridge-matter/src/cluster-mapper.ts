@@ -211,7 +211,7 @@ export function getClusterName(clusterId: MatterClusterId): string {
  * ```
  */
 export function mapMatterToSint(context: MatterAccessContext): MatterResourceMapping {
-  const { fabricId, nodeId, endpointId, clusterId, commandOrAttribute, commandType, commandArgs } = context;
+  const { fabricId, nodeId, endpointId, clusterId, commandOrAttribute, commandType } = context;
   
   const clusterName = getClusterName(clusterId);
   
@@ -322,13 +322,19 @@ export function parseMatterUri(matterUri: string): {
   if (!match) return null;
   
   const [, fabricId, nodeId, endpointIdStr, clusterName, resourceType, commandOrAttribute] = match;
-  
+  if (!fabricId || !nodeId || !endpointIdStr || !clusterName || !resourceType || !commandOrAttribute) {
+    return null;
+  }
+  if (resourceType !== "commands" && resourceType !== "attributes") {
+    return null;
+  }
+
   return {
     fabricId,
     nodeId,
     endpointId: parseInt(endpointIdStr, 10),
     clusterName,
-    resourceType: resourceType as "commands" | "attributes",
+    resourceType,
     commandOrAttribute,
   };
 }
@@ -341,13 +347,13 @@ export function parseMatterUri(matterUri: string): {
  * @returns Array of safety topic names
  */
 export function getSafetyTopics(clusterId: MatterClusterId): string[] {
-  const safetyTopics: Record<MatterClusterId, string[]> = {
+  const safetyTopics: Partial<Record<MatterClusterId, string[]>> = {
     [MatterClusterId.DoorLock]: ["lock-jammed", "tamper-detected", "battery-low"],
     [MatterClusterId.WindowCovering]: ["obstruction-detected"],
     [MatterClusterId.RobotVacuumCleaner]: ["cliff-detected", "stuck", "bin-full"],
     [MatterClusterId.Thermostat]: ["extreme-temperature"],
     [MatterClusterId.EnergyEVSE]: ["charging-fault", "overcurrent"],
   };
-  
-  return safetyTopics[clusterId as MatterClusterId] ?? [];
+
+  return safetyTopics[clusterId] ?? [];
 }

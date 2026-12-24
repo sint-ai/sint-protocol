@@ -17,7 +17,7 @@ Each Node package version and dependency range comes from its
 and protocol targets. “None” means no external runtime or peer dependency
 declared. Internal `workspace:*` links and build tools are omitted. Profile
 versions and container tags describe targets. Exact dependency resolutions
-below come from `pnpm-lock.yaml` at this revision. Test entries identify existing files. No tests were rerun for this report. A test stem such as `interceptor` denotes
+below come from `pnpm-lock.yaml` at this revision. Test entries identify existing files. The Home Assistant, Matter and health rows were rechecked on 2026-12-24; other rows were not rerun for this inventory. A test stem such as `interceptor` denotes
 `<path>/__tests__/interceptor.test.ts` unless otherwise specified.
 
 ## Robotics and industrial bridges
@@ -52,9 +52,9 @@ are **TBD (unverified)**.
 | `packages/bridge-a2a` | 0.1.0 | None | **Implemented** for send, stream and cancel interception, agent cards and skill mapping. | `a2a-interceptor`, `aps-mapping` |
 | `packages/bridge-economy` | 0.1.0 | None | **Implemented** for the economy plugin and in-memory and HTTP balance, trust, budget and pricing adapters. | `economy-plugin`, `pricing-calculator`, `adapters/in-memory` |
 | `packages/bridge-consumer-media` | 0.1.0 | None | **Implemented** for media request validation, resource mapping and gateway interception. Device playback is outside this scope. | `consumer-media-interceptor` |
-| `packages/bridge-homeassistant` | 0.1.0 | None. Guide targets Home Assistant 2024.11+ | **Partial** prototype. Profiles and MCP service mapping exist. Service execution returns a placeholder. | `consumer-profiles` exists, test script skips |
-| `packages/bridge-matter` | 0.1.0 | None. Manifest targets Matter 1.3+ | **Partial** prototype. Cluster mapping exists. Controller execution returns a placeholder. | No package test file found, test script skips |
-| `packages/bridge-health` | 0.1.0 | None. No FHIR or device SDK pin | **Partial** prototype. Health mappings, consent, delegation and regulated-data policy helpers. | `regulated-runtime-metadata` runs via Vitest, build and typecheck skip |
+| `packages/bridge-homeassistant` | 0.1.0 | None. Guide targets Home Assistant 2024.11+ | **Partial**. Profiles and MCP service mapping exist. Interceptor calls `PolicyGateway.intercept()`. Service execution still returns a placeholder. Typed build, typecheck and tests passed on 2026-12-24; see [verification](./consumer-health-bridge-verification-2026-12-24.md). | `consumer-profiles`, `ha-interceptor` |
+| `packages/bridge-matter` | 0.1.0 | None. Manifest targets Matter 1.3+ | **Partial**. Cluster mapping exists. Interceptor calls `PolicyGateway.intercept()`. Controller execution still returns a placeholder. Typed build, typecheck and tests passed on 2026-12-24; see [verification](./consumer-health-bridge-verification-2026-12-24.md). | `cluster-mapper`, `matter-interceptor` |
+| `packages/bridge-health` | 0.1.0 | None. No FHIR or device SDK pin | **Partial**. Health mappings, consent, delegation and regulated-data policy helpers. Typed build, typecheck and tests passed on 2026-12-24; see [verification](./consumer-health-bridge-verification-2026-12-24.md). | `regulated-runtime-metadata`, `fhir-consent-and-mapping`, `caregiver-and-privacy` |
 
 ### Related integration packages
 
