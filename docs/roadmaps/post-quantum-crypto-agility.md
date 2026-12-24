@@ -18,9 +18,11 @@ Implemented today:
 - explicit token-level `cryptoProfile` metadata
 - token-level `postQuantumSignatures` metadata for future hybrid/PQ profiles
 - a pluggable token crypto-profile verifier registry
+- pluggable ML-DSA-65 and hybrid Ed25519 + ML-DSA-65 verifier adapters that
+  require an operator-supplied provider
 - fail-closed validation for mandatory non-classic token profiles until a real
-  PQ verifier is wired
-- pluggable ML-DSA-65 signer and verifier adapters for hybrid issuance
+  PQ verifier provider is registered
+- pluggable ML-DSA-65 signer adapters for hybrid issuance
 - hybrid `Ed25519 + ML-DSA-65` token issuance, delegation, persistence, and
   revocation when those providers are supplied
 
@@ -38,7 +40,7 @@ pq-mldsa65
 pq-slh-dsa
 ```
 
-Until a deployment wires an audited ML-DSA-65 provider, default issuance and
+Until an audited ML-DSA-65 provider is registered, default issuance and
 validation fail closed with `UNSUPPORTED_CRYPTO_PROFILE`. Hybrid issuance is
 available only through the explicit signer/verifier adapters. This repository
 does not bundle an ML-DSA implementation and does not claim external
@@ -79,7 +81,9 @@ Exit criteria:
 
 ### Gate 2. PQ Verification Provider
 
-Status: started.
+Status: started. The verifier interface and fail-closed ML-DSA-65 / hybrid
+adapters are in `packages/capability-tokens/src/crypto-profile.ts`. An audited
+ML-DSA-65 provider and its supply-chain posture are still open.
 
 Exit criteria:
 

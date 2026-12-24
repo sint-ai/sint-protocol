@@ -76,6 +76,9 @@ systems:
 - **Industrial action pack:** `pnpm run demo:factory-action` and
   `pnpm run demo:industrial-pack` verify deny, escalate, approve, simulate, and
   receipt-chain flows before vendor adapter execution.
+- **Factory dexterous-cell demo:** `pnpm run demo:factory-dexterous-cell`
+  runs a software-only factory/VLA loop through lineage, simulation, gateway
+  refusal, approval, safe-stop, and part-trace export.
 - **Autonomy supervisor:** `@pshkv/autonomy-supervisor` adds an authority lane
   for managed autonomy: `stable -> metacognitive_recovery ->
   assisted_recovery -> regulated_control`.
