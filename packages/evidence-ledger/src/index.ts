@@ -65,3 +65,22 @@ export type {
   DeploymentEvidenceRecord,
   DeploymentEvidenceVerificationResult,
 } from "./deployment-evidence.js";
+export {
+  DEFAULT_RETENTION_POLICY,
+  LegalHoldRegistry,
+  buildAuthorityExportBundle,
+  classifyEvidenceEvent,
+  evaluateEventRetention,
+  verifyAuthorityExportBundle,
+} from "./evidence-governance.js";
+export type {
+  AuthorityExportBundle,
+  AuthorityExportBundleInput,
+  AuthorityExportVerificationResult,
+  EventRetentionEvaluation,
+  EvidenceRecordClass,
+  LegalHold,
+  LegalHoldScope,
+  RetentionPolicy,
+  SerializedLedgerEvent,
+} from "./evidence-governance.js";
