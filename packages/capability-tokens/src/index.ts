@@ -2,12 +2,19 @@ export { generateKeypair, sign, verify, hashSha256, getPublicKey } from "./crypt
 export {
   CLASSIC_ED25519_PROFILE,
   DEFAULT_CRYPTO_PROFILE_VERIFIERS,
+  HYBRID_ED25519_MLDSA65_PROFILE,
+  PQ_MLDSA65_PROFILE,
+  createHybridEd25519MlDsa65VerifierAdapter,
+  createMlDsa65VerifierAdapter,
+  createPostQuantumVerifierRegistry,
   verifyTokenCryptoProfile,
 } from "./crypto-profile.js";
 export type {
   CryptoProfileVerificationInput,
   CryptoProfileVerifier,
   CryptoProfileVerifierRegistry,
+  PostQuantumSignatureVerifierProvider,
+  PostQuantumVerificationRequest,
 } from "./crypto-profile.js";
 export { issueCapabilityToken, computeSigningPayload } from "./issuer.js";
 export type { SintCapabilityToken as CapabilityToken } from "@pshkv/core";

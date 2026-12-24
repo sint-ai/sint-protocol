@@ -28,6 +28,8 @@ export interface ApprovalQuorum {
   readonly required: number;
   /** Set of operator IDs authorised to vote (N). */
   readonly authorized: readonly string[];
+  /** When true, duplicate credentials from the same human principalRef cannot satisfy quorum. */
+  readonly requireUniqueHumanPrincipal?: boolean;
 }
 
 /** Parameters for creating an approval request. */
@@ -52,7 +54,7 @@ export interface ApprovalRequest {
 
 /** Resolution of an approval request. */
 export type ApprovalResolution =
-  | { readonly status: "approved"; readonly by: string; readonly at: ISO8601; readonly approvers?: readonly string[] }
+  | { readonly status: "approved"; readonly by: string; readonly at: ISO8601; readonly approvers?: readonly string[]; readonly principalRefs?: readonly string[] }
   | { readonly status: "denied"; readonly by: string; readonly reason: string }
   | { readonly status: "timeout"; readonly fallbackAction: "deny" | "safe-stop" };
 
@@ -103,6 +105,8 @@ export class ApprovalQueue {
     timer: ReturnType<typeof setTimeout>;
     /** Collected approvals so far (quorum mode). */
     approvals: string[];
+    /** Distinct human principalRefs collected so far (quorum mode). */
+    principalRefs: string[];
   }>();
   private readonly handlers: ApprovalEventHandler[] = [];
   private readonly defaultTimeoutMs: DurationMs;
@@ -151,7 +155,7 @@ export class ApprovalQueue {
       this.handleTimeout(request.requestId);
     }, timeoutMs);
 
-    this.pending.set(request.requestId, { request: approvalRequest, timer, approvals: [] });
+    this.pending.set(request.requestId, { request: approvalRequest, timer, approvals: [], principalRefs: [] });
     this.emit({ type: "queued", request: approvalRequest });
 
     return approvalRequest;
@@ -171,12 +175,12 @@ export class ApprovalQueue {
    */
   resolve(
     requestId: string,
-    resolution: { status: "approved" | "denied"; by: string; reason?: string },
+    resolution: { status: "approved" | "denied"; by: string; reason?: string; principalRef?: string },
   ): ApprovalResolution | undefined {
     const entry = this.pending.get(requestId);
     if (!entry) return undefined;
 
-    const { request, approvals } = entry;
+    const { request, approvals, principalRefs } = entry;
     const quorum = request.quorum;
 
     // Quorum mode with an authorized list — validate voter
@@ -201,12 +205,31 @@ export class ApprovalQueue {
     }
 
     // Approval vote
-    if (!approvals.includes(resolution.by)) {
-      approvals.push(resolution.by);
+    if (quorum?.requireUniqueHumanPrincipal) {
+      if (!resolution.principalRef || resolution.principalRef.trim().length === 0) {
+        return undefined;
+      }
+      if (principalRefs.includes(resolution.principalRef)) {
+        return undefined;
+      }
+      principalRefs.push(resolution.principalRef);
+      if (!approvals.includes(resolution.by)) {
+        approvals.push(resolution.by);
+      }
+    } else {
+      if (!approvals.includes(resolution.by)) {
+        approvals.push(resolution.by);
+      }
+      if (resolution.principalRef && !principalRefs.includes(resolution.principalRef)) {
+        principalRefs.push(resolution.principalRef);
+      }
     }
 
     const required = quorum?.required ?? 1;
-    if (approvals.length >= required) {
+    const effectiveCount = quorum?.requireUniqueHumanPrincipal
+      ? principalRefs.length
+      : approvals.length;
+    if (effectiveCount >= required) {
       // Quorum reached — resolve as approved
       clearTimeout(entry.timer);
       this.pending.delete(requestId);
@@ -215,6 +238,7 @@ export class ApprovalQueue {
         by: approvals[approvals.length - 1]!,
         at: nowISO8601(),
         approvers: [...approvals],
+        ...(principalRefs.length > 0 ? { principalRefs: [...principalRefs] } : {}),
       };
       this.emit({ type: "resolved", requestId, resolution: resolved });
       return resolved;

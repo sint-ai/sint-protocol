@@ -5,6 +5,7 @@ import { buildQuery, requestJson, type CliConfig } from "./client.js";
 import { runStandaloneCertification } from "./certification.js";
 import { runFactoryTraceExport } from "./factory.js";
 import { runTraceVerify } from "./trace.js";
+import { runAuthorityReceiptExport, runAuthorityVerify } from "./authority.js";
 import {
   runShipyardEvidenceExport,
   type ShipyardEvidenceFormat,
@@ -97,6 +98,8 @@ Commands:
   certify run               Run standalone conformance certification suite
   trace verify              Verify a trace bundle signature and hash
   factory trace export      Export a signed per-part factory trace bundle
+  authority verify          Verify a human-agent authority receipt bundle
+  authority receipt export  Export a signed human-agent authority receipt bundle
   registry publish          Publish a capability token to the public registry
   registry list             List published tokens (--issuer, --resource filters)
   shipyard evidence export  Export shipyard humanoid safety evidence JSONL
@@ -309,6 +312,38 @@ async function run(): Promise<void> {
         hotWorkPermitId: getStringFlag(flags, "hot-work-permit-id"),
         fireWatchOperatorId: getStringFlag(flags, "fire-watch-operator-id"),
         gasMonitorCalibrationRef: getStringFlag(flags, "gas-monitor-calibration-ref"),
+      }),
+    );
+    return;
+  }
+
+  if (group === "authority" && command === "verify") {
+    const inputPath = getStringFlag(flags, "input", true)!;
+    const requireSignature = getBooleanFlag(flags, "require-signature");
+    const summary = runAuthorityVerify({
+      rootDir: process.cwd(),
+      inputPath,
+      requireSignature,
+    });
+    printJson(summary);
+    if (!summary.valid) {
+      process.exit(1);
+    }
+    return;
+  }
+
+  if (group === "authority" && command === "receipt" && subcommand === "export") {
+    const inputPath = getStringFlag(flags, "input", true)!;
+    const outputPath = getStringFlag(flags, "output");
+    const privateKey = getStringFlag(flags, "private-key");
+    const generatedAt = getStringFlag(flags, "generated-at");
+    printJson(
+      runAuthorityReceiptExport({
+        rootDir: process.cwd(),
+        inputPath,
+        outputPath,
+        privateKey,
+        generatedAt,
       }),
     );
     return;

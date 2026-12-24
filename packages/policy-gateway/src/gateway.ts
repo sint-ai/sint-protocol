@@ -362,6 +362,11 @@ export interface PolicyGatewayConfig extends PluginFailureOptions {
   readonly resolveToken: TokenResolver;
   /** Trusted root issuer keys. Configure this at every deployable gateway boundary. */
   readonly trustedIssuers?: readonly string[];
+  /**
+   * Fail closed at construction and runtime unless at least one trusted root
+   * issuer key is configured in `trustedIssuers`.
+   */
+  readonly requireTrustedIssuers?: boolean;
   readonly revocationStore?: RevocationStore;
   /** Trusted, pure quote resolver. Raw request attestation fields are never authority. */
   readonly resolveVerifiedAttestation?: (
@@ -570,6 +575,9 @@ export class PolicyGateway {
   private readonly comboRetentionMs = Math.max(...DEFAULT_FORBIDDEN_COMBOS.map(combo => combo.windowMs));
 
   constructor(config: PolicyGatewayConfig) {
+    if (config.requireTrustedIssuers && (!config.trustedIssuers || config.trustedIssuers.length === 0)) {
+      throw new Error("PolicyGateway: requireTrustedIssuers is enabled but trustedIssuers is missing or empty");
+    }
     this.config = config;
   }
 
@@ -602,9 +610,9 @@ export class PolicyGateway {
       return err({ code: "TOKEN_REVOKED", reason: "Capability token has been revoked" });
     }
 
-    if (this.config.trustedIssuers) {
+    if (this.config.trustedIssuers || this.config.requireTrustedIssuers) {
       const trust = await verifyTokenTrustChain(token, this.config.resolveToken,
-        this.config.trustedIssuers, this.config.revocationStore);
+        this.config.trustedIssuers ?? [], this.config.revocationStore);
       if (!trust.ok) return err({ code: "TOKEN_INVALID", reason: `Token trust chain failed: ${trust.error}` });
     }
 
@@ -777,10 +785,10 @@ export class PolicyGateway {
       );
     }
 
-    if (this.config.trustedIssuers) {
+    if (this.config.trustedIssuers || this.config.requireTrustedIssuers) {
       const trustCheck = await failures.run("token.trustChain", async () => ({ trust:
         await verifyTokenTrustChain(token, this.config.resolveToken,
-          this.config.trustedIssuers!, this.config.revocationStore) }));
+          this.config.trustedIssuers ?? [], this.config.revocationStore) }));
       if (!trustCheck.ok) return failures.deny(trustCheck.error);
       if (!trustCheck.value.trust.ok) {
         return this.deny(requestId, timestamp, trustCheck.value.trust.error,
