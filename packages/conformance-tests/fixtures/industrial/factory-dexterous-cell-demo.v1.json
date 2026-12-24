@@ -1,0 +1,84 @@
+{
+  "fixtureId": "factory-dexterous-cell-demo-v1",
+  "schemaVersion": "1.0.0",
+  "description": "Simulator-only factory/dexterous-cell control loop: demonstration lineage, software simulation, PolicyGateway refusal and approval, execution-broker safe-stop, and part-trace export.",
+  "scopeNote": "This fixture exercises in-repo software-only simulation and synthetic identities. It does not claim live robot, PLC, GPU OpenPI, Gazebo, Isaac Sim, or vendor-pilot execution.",
+  "cell": {
+    "cellId": "dexterous_cell_001",
+    "robotId": "robot_ur10e_dexterous_01",
+    "controllerId": "cell-controller-001",
+    "resource": "ros2:///joint_commands",
+    "action": "publish",
+    "embodimentId": "ur10e-dexterous-cell",
+    "partNumber": "PN-DEX-17",
+    "revision": "A",
+    "materialLotId": "lot-dex-3",
+    "routeId": "route-insert-1"
+  },
+  "motion": {
+    "jointPositions": { "shoulder": 0.2, "elbow": 0.35 },
+    "target": { "x": 0.42, "y": 0.08, "z": 0.31 },
+    "velocityMps": 0.18,
+    "forceNewtons": 36,
+    "clearanceMeters": 0.16,
+    "collisions": 0,
+    "safetyZoneViolations": 0
+  },
+  "unsafeMotion": {
+    "jointPositions": { "shoulder": 0.2, "elbow": 0.35 },
+    "target": { "x": 0.42, "y": 0.08, "z": 0.31 },
+    "velocityMps": 0.18,
+    "forceNewtons": 60,
+    "clearanceMeters": 0.16,
+    "collisions": 0,
+    "safetyZoneViolations": 0
+  },
+  "envelope": {
+    "maxVelocityMps": 0.25,
+    "maxForceNewtons": 50,
+    "minClearanceMeters": 0.1,
+    "jointLimits": {
+      "shoulder": { "min": -1.2, "max": 1.2 },
+      "elbow": { "min": -1.5, "max": 1.5 }
+    },
+    "workspace": {
+      "x": { "min": 0, "max": 0.8 },
+      "y": { "min": -0.4, "max": 0.4 },
+      "z": { "min": 0, "max": 0.6 }
+    }
+  },
+  "vla": {
+    "streamId": "dexterous-cell-stream",
+    "horizonMs": 1000,
+    "controlHz": 50,
+    "actionCount": 50,
+    "prompt": "Insert the aligned connector into the fixture without exceeding the force envelope."
+  },
+  "lineageDigests": {
+    "manifest": "11",
+    "consent": "22",
+    "calibration": "33",
+    "clockSync": "44",
+    "emg": "55",
+    "video": "66",
+    "handPose": "77",
+    "sensorLayout": "88",
+    "retargeting": "99",
+    "actionSpace": "aa",
+    "trainingRecipe": "bb",
+    "baseCheckpoint": "cc",
+    "candidateCheckpoint": "dd",
+    "rollbackCheckpoint": "ee",
+    "simulationReport": "ff"
+  },
+  "successCriteria": {
+    "denyWithoutSimulation": true,
+    "escalateAfterSimulation": true,
+    "dispatchOnlyAfterApproval": true,
+    "safeStopOnWorldDrift": true,
+    "denySubstitutedLineage": true,
+    "denyUnsafeSimulation": true,
+    "exportVerifiedPartTrace": true,
+    "claimsRemainSimulationOnly": true
+  }
+}
