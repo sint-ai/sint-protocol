@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-24T07:33:24.975Z",
+  "generatedAt": "2026-12-24T07:35:00.542Z",
   "command": "pnpm audit --prod --json",
   "exitCode": 0,
   "parseable": true,

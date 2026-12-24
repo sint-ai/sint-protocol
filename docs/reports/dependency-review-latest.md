@@ -1,8 +1,8 @@
 # Dependency Review Report
 
-- Generated at: 2026-12-24T07:33:24.975Z
+- Generated at: 2026-12-24T07:35:00.542Z
 - Lockfile: `pnpm-lock.yaml`
-- Lockfile SHA-256: `4ad9466aff597fef2ee6e7a998fd05d2b6483226a87dcf7ad19512de68fe3747`
+- Lockfile SHA-256: `d86dd3d65a182710ebeebd312b80c1ec25924ae9a71383c072476ae7c1ddb46e`
 - Audit command: `pnpm audit --prod --json`
 - Audit exit code: 0
 - Raw audit artifact: [dependency-audit-2026-12-24.json](./dependency-audit-2026-12-24.json)
