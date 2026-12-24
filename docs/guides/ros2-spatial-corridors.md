@@ -75,6 +75,8 @@ const interceptor = new ROS2Interceptor({
   parses the catalog entry. Unknown IDs fail closed.
 - `evaluateCorridorOccupancy` counts robots that claim the corridor ID or sit
   inside the polygon, then reports over-capacity and convoy spacing violations.
+- Open-RMF lanes, Nav2 routes, and MAVLink fences convert into the same GeoJSON
+  catalog entries. See [spatial map adapters](./spatial-map-adapters.md).
 
 ## PolicyGateway intercept enforcement
 

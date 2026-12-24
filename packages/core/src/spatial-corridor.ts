@@ -28,7 +28,10 @@ export interface SpatialCorridorError {
     | "INVALID_GEOJSON"
     | "UNSUPPORTED_GEOMETRY"
     | "UNKNOWN_CORRIDOR"
-    | "INVALID_OCCUPANCY_INPUT";
+    | "INVALID_OCCUPANCY_INPUT"
+    | "INVALID_CENTERLINE"
+    | "INVALID_WIDTH"
+    | "INVALID_CIRCLE";
   readonly message: string;
 }
 
@@ -330,5 +333,214 @@ export function evaluateCorridorOccupancy(
     overCapacity,
     spacingViolations,
     allowed: !overCapacity && spacingViolations.length === 0,
+  });
+}
+
+const MIN_SEGMENT_METERS = 1e-9;
+const DEFAULT_CIRCLE_VERTICES = 32;
+
+function headingDegFromSegment(a: CorridorPoint, b: CorridorPoint): number {
+  return (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
+}
+
+function leftNormal(a: CorridorPoint, b: CorridorPoint): Result<{ readonly nx: number; readonly ny: number }, SpatialCorridorError> {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const length = Math.hypot(dx, dy);
+  if (length < MIN_SEGMENT_METERS) {
+    return corridorError("INVALID_CENTERLINE", "centerline segments must have non-zero length");
+  }
+  return ok({ nx: -dy / length, ny: dx / length });
+}
+
+function offsetPoint(
+  point: CorridorPoint,
+  normal: { readonly nx: number; readonly ny: number },
+  distanceMeters: number,
+): readonly [number, number] {
+  return [point.x + normal.nx * distanceMeters, point.y + normal.ny * distanceMeters];
+}
+
+function nearlyEqualPair(
+  a: readonly [number, number],
+  b: readonly [number, number],
+): boolean {
+  return Math.hypot(a[0] - b[0], a[1] - b[1]) < 1e-9;
+}
+
+function pushUnique(
+  ring: Array<readonly [number, number]>,
+  point: readonly [number, number],
+): void {
+  const last = ring[ring.length - 1];
+  if (last && nearlyEqualPair(last, point)) {
+    return;
+  }
+  ring.push(point);
+}
+
+/**
+ * Build a fail-closed local-frame corridor polygon by buffering a centerline.
+ * Corner joins use bevels so the authorized region does not extend past the
+ * requested half-width at sharp turns.
+ */
+export function corridorPolygonFromCenterline(
+  centerline: readonly CorridorPoint[],
+  widthMeters: number,
+): Result<GeoPolygon, SpatialCorridorError> {
+  if (!isFiniteNumber(widthMeters) || widthMeters <= 0) {
+    return corridorError("INVALID_WIDTH", "widthMeters must be a finite number > 0");
+  }
+  if (!Array.isArray(centerline) || centerline.length < 2) {
+    return corridorError("INVALID_CENTERLINE", "centerline must contain at least 2 points");
+  }
+  for (const point of centerline) {
+    if (!isFiniteNumber(point?.x) || !isFiniteNumber(point?.y)) {
+      return corridorError("INVALID_CENTERLINE", "centerline points must contain finite x and y");
+    }
+  }
+
+  const halfWidth = widthMeters / 2;
+  const normals: Array<{ readonly nx: number; readonly ny: number }> = [];
+  for (let i = 0; i < centerline.length - 1; i += 1) {
+    const normal = leftNormal(centerline[i]!, centerline[i + 1]!);
+    if (!normal.ok) {
+      return normal;
+    }
+    normals.push(normal.value);
+  }
+
+  const left: Array<readonly [number, number]> = [];
+  const right: Array<readonly [number, number]> = [];
+  const first = centerline[0]!;
+  const last = centerline[centerline.length - 1]!;
+  pushUnique(left, offsetPoint(first, normals[0]!, halfWidth));
+  pushUnique(right, offsetPoint(first, normals[0]!, -halfWidth));
+
+  for (let i = 1; i < centerline.length - 1; i += 1) {
+    const point = centerline[i]!;
+    pushUnique(left, offsetPoint(point, normals[i - 1]!, halfWidth));
+    pushUnique(left, offsetPoint(point, normals[i]!, halfWidth));
+    pushUnique(right, offsetPoint(point, normals[i - 1]!, -halfWidth));
+    pushUnique(right, offsetPoint(point, normals[i]!, -halfWidth));
+  }
+
+  const lastNormal = normals[normals.length - 1]!;
+  pushUnique(left, offsetPoint(last, lastNormal, halfWidth));
+  pushUnique(right, offsetPoint(last, lastNormal, -halfWidth));
+
+  const ring = [...left, ...right.reverse()];
+  if (ring.length < 3) {
+    return corridorError("INVALID_CENTERLINE", "buffered centerline did not produce a polygon");
+  }
+  return ok({ coordinates: closeRing(ring) });
+}
+
+/**
+ * Approximate a local-frame circle as a closed polygon. Used for MAVLink
+ * circular fences. Radius must be finite and greater than zero.
+ */
+export function circlePolygonFromRadius(
+  center: CorridorPoint,
+  radiusMeters: number,
+  vertexCount: number = DEFAULT_CIRCLE_VERTICES,
+): Result<GeoPolygon, SpatialCorridorError> {
+  if (!isFiniteNumber(center?.x) || !isFiniteNumber(center?.y)) {
+    return corridorError("INVALID_CIRCLE", "circle center must contain finite x and y");
+  }
+  if (!isFiniteNumber(radiusMeters) || radiusMeters <= 0) {
+    return corridorError("INVALID_CIRCLE", "circle radius must be a finite number > 0");
+  }
+  if (!Number.isInteger(vertexCount) || vertexCount < 8) {
+    return corridorError("INVALID_CIRCLE", "circle vertexCount must be an integer >= 8");
+  }
+
+  const ring: Array<readonly [number, number]> = [];
+  for (let i = 0; i < vertexCount; i += 1) {
+    const angle = (2 * Math.PI * i) / vertexCount;
+    ring.push([
+      center.x + radiusMeters * Math.cos(angle),
+      center.y + radiusMeters * Math.sin(angle),
+    ]);
+  }
+  return ok({ coordinates: closeRing(ring) });
+}
+
+/**
+ * Nominal travel heading of the first centerline segment, in degrees.
+ */
+export function nominalHeadingFromCenterline(
+  centerline: readonly CorridorPoint[],
+): Result<number, SpatialCorridorError> {
+  if (!Array.isArray(centerline) || centerline.length < 2) {
+    return corridorError("INVALID_CENTERLINE", "centerline must contain at least 2 points");
+  }
+  const start = centerline[0]!;
+  const next = centerline[1]!;
+  if (
+    !isFiniteNumber(start?.x) || !isFiniteNumber(start?.y)
+    || !isFiniteNumber(next?.x) || !isFiniteNumber(next?.y)
+  ) {
+    return corridorError("INVALID_CENTERLINE", "centerline points must contain finite x and y");
+  }
+  if (Math.hypot(next.x - start.x, next.y - start.y) < MIN_SEGMENT_METERS) {
+    return corridorError("INVALID_CENTERLINE", "centerline segments must have non-zero length");
+  }
+  return ok(headingDegFromSegment(start, next));
+}
+
+export interface GeoJsonCorridorFeature {
+  readonly type: "Feature";
+  readonly properties: {
+    readonly corridorId: string;
+    readonly verifierRef: string;
+    readonly centerline?: {
+      readonly type: "LineString";
+      readonly coordinates: ReadonlyArray<readonly [number, number]>;
+    };
+    readonly nominalHeadingDeg?: number;
+  };
+  readonly geometry: {
+    readonly type: "Polygon";
+    readonly coordinates: readonly [ReadonlyArray<readonly [number, number]>];
+  };
+}
+
+/**
+ * Convert resolved corridor geometry into a GeoJSON Feature that
+ * `parseGeoJsonCorridor` and `PolicyGateway` catalogs already accept.
+ */
+export function resolvedCorridorToGeoJsonFeature(
+  corridorId: string,
+  geometry: ResolvedCorridorGeometry,
+): Result<GeoJsonCorridorFeature, SpatialCorridorError> {
+  if (typeof corridorId !== "string" || corridorId.trim().length === 0) {
+    return corridorError("UNKNOWN_CORRIDOR", "corridorId must be a non-empty string");
+  }
+  if (!Array.isArray(geometry?.polygon?.coordinates) || geometry.polygon.coordinates.length < 4) {
+    return corridorError("INVALID_GEOJSON", "resolved corridor polygon must be a closed ring");
+  }
+  const verifierRef = geometry.verifierRef ?? `geojson-corridor:${corridorId}`;
+  return ok({
+    type: "Feature",
+    properties: {
+      corridorId,
+      verifierRef,
+      ...(geometry.centerline
+        ? {
+            centerline: {
+              type: "LineString" as const,
+              coordinates: geometry.centerline.map((point) => [point.x, point.y] as const),
+            },
+          }
+        : {}),
+      ...(geometry.nominalHeadingDeg !== undefined
+        ? { nominalHeadingDeg: geometry.nominalHeadingDeg }
+        : {}),
+    },
+    geometry: {
+      type: "Polygon",
+      coordinates: [geometry.polygon.coordinates],
+    },
   });
 }

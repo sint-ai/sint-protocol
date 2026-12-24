@@ -47,7 +47,7 @@ Status: implemented
 
 ### P1 - Geometry-backed corridor proof
 
-Status: partially implemented
+Status: implemented
 
 - Add a corridor resolver/verifier plugin for signed corridor geometry.
 - Verify current position is inside the approved corridor/geofence.
@@ -59,8 +59,11 @@ Status: partially implemented
   warehouse, rescue-lane, and test-map deployments.
 - Implemented: GeoJSON corridor resolvers (`parseGeoJsonCorridor`,
   `resolveCorridorGeometry`) and `PolicyGateway.intercept()` corridor checks.
-- Remaining: add adapters/resolvers for Open-RMF lanes, ROS 2 Nav2 routes, and
-  MAVLink mission fences.
+- Implemented: Open-RMF lane, ROS 2 Nav2 route, and MAVLink mission-fence
+  adapters in `packages/bridge-open-rmf/src/open-rmf-corridor.ts`,
+  `packages/bridge-ros2/src/nav2-route-corridor.ts`, and
+  `packages/bridge-mavlink/src/mavlink-fence-corridor.ts`. Conformance coverage
+  is in `packages/conformance-tests/src/spatial-map-adapters-conformance.test.ts`.
 
 ### P1 - Bridge population of spatial context
 

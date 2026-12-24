@@ -103,6 +103,14 @@ export type {
   ROS2SpatialParseOptions,
   ROS2Stamp,
 } from "./ros2-spatial-context.js";
+export {
+  parseNav2RouteCorridor,
+  nav2RouteToGeoJsonCorridor,
+} from "./nav2-route-corridor.js";
+export type {
+  Nav2RouteCorridorError,
+  Nav2RouteParseOptions,
+} from "./nav2-route-corridor.js";
 export type {
   Twist,
   Wrench,

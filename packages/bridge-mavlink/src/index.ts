@@ -30,6 +30,16 @@
 export { MAVLinkInterceptor } from "./mavlink-interceptor.js";
 export { mapMavlinkToSint, extractMavPhysicalContext } from "./mavlink-resource-mapper.js";
 export { MAV_CMD } from "./mavlink-types.js";
+export {
+  MAV_FENCE_CMD,
+  parseMavlinkFenceMap,
+  parseMavlinkFenceCorridor,
+  mavlinkFenceToGeoJsonCorridor,
+} from "./mavlink-fence-corridor.js";
+export type {
+  MavlinkFenceCorridorError,
+  ParsedMavlinkFenceMap,
+} from "./mavlink-fence-corridor.js";
 export type {
   MavlinkIntercept,
   MavlinkInterceptResult,

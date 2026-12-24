@@ -5,10 +5,14 @@
 import { describe, expect, it } from "vitest";
 import { GEOFENCE_TEMPLATES } from "../src/constants/geofence-templates.js";
 import {
+  circlePolygonFromRadius,
+  corridorPolygonFromCenterline,
   evaluateCorridorOccupancy,
   isPointInCorridorPolygon,
+  nominalHeadingFromCenterline,
   parseGeoJsonCorridor,
   resolveCorridorGeometry,
+  resolvedCorridorToGeoJsonFeature,
 } from "../src/spatial-corridor.js";
 
 const EVACUATION_POLYGON = {
@@ -159,5 +163,65 @@ describe("evaluateCorridorOccupancy", () => {
     });
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.error.code).toBe("INVALID_OCCUPANCY_INPUT");
+  });
+});
+
+describe("corridorPolygonFromCenterline", () => {
+  it("buffers a straight centerline to the requested width", () => {
+    const result = corridorPolygonFromCenterline(
+      [{ x: 0, y: 0 }, { x: 20, y: 0 }],
+      4,
+    );
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(isPointInCorridorPolygon({ x: 10, y: 0 }, result.value)).toBe(true);
+    expect(isPointInCorridorPolygon({ x: 10, y: 1.9 }, result.value)).toBe(true);
+    expect(isPointInCorridorPolygon({ x: 10, y: 2.1 }, result.value)).toBe(false);
+  });
+
+  it("fails closed for a non-positive width or a degenerate centerline", () => {
+    expect(corridorPolygonFromCenterline([{ x: 0, y: 0 }, { x: 1, y: 0 }], 0).ok).toBe(false);
+    expect(corridorPolygonFromCenterline([{ x: 0, y: 0 }], 2).ok).toBe(false);
+    expect(corridorPolygonFromCenterline([{ x: 0, y: 0 }, { x: 0, y: 0 }], 2).ok).toBe(false);
+  });
+});
+
+describe("circlePolygonFromRadius", () => {
+  it("approximates a circle that contains the center and excludes far points", () => {
+    const result = circlePolygonFromRadius({ x: 0, y: 0 }, 5);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(isPointInCorridorPolygon({ x: 0, y: 0 }, result.value)).toBe(true);
+    expect(isPointInCorridorPolygon({ x: 6, y: 0 }, result.value)).toBe(false);
+  });
+
+  it("fails closed for a non-positive radius", () => {
+    const result = circlePolygonFromRadius({ x: 0, y: 0 }, 0);
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error.code).toBe("INVALID_CIRCLE");
+  });
+});
+
+describe("resolvedCorridorToGeoJsonFeature", () => {
+  it("round-trips through parseGeoJsonCorridor", () => {
+    const polygon = corridorPolygonFromCenterline([{ x: 0, y: 0 }, { x: 10, y: 0 }], 2);
+    expect(polygon.ok).toBe(true);
+    if (!polygon.ok) return;
+    const heading = nominalHeadingFromCenterline([{ x: 0, y: 0 }, { x: 10, y: 0 }]);
+    expect(heading.ok).toBe(true);
+    if (!heading.ok) return;
+    const feature = resolvedCorridorToGeoJsonFeature("lane-a", {
+      polygon: polygon.value,
+      centerline: [{ x: 0, y: 0 }, { x: 10, y: 0 }],
+      nominalHeadingDeg: heading.value,
+      verifierRef: "open-rmf-lane:lane-a",
+    });
+    expect(feature.ok).toBe(true);
+    if (!feature.ok) return;
+    const parsed = parseGeoJsonCorridor(feature.value);
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    expect(parsed.value.verifierRef).toBe("open-rmf-lane:lane-a");
+    expect(parsed.value.nominalHeadingDeg).toBe(0);
   });
 });
