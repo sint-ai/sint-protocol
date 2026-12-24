@@ -29,8 +29,8 @@ contract, and an operator-facing failure path.
 
 | Workstream | Current evidence-backed state | Remaining exit criteria | Priority |
 | --- | --- | --- | --- |
-| Core production slice | Build, token, policy, persistence, ledger, gateway, production docs, and readiness work exist. The schema migration and rollback rehearsal is recorded in `packages/persistence/__tests__/schema-migration-rollback-rehearsal.test.ts`. | The [single-writer restart rehearsal](../reports/gateway-http-restart-2026-12-24.md) passed locally. Repeat on `main` and the release candidate. | P0 |
-| Release / supply-chain evidence | Release and dependency-review artifacts exist. | Resolve active dependency findings, maintain clean release evidence, publish only verified claims. | P0 |
+| Core production slice | Build, token, policy, persistence, ledger, gateway, production docs, and readiness work exist. The schema migration and rollback rehearsal is recorded in `packages/persistence/__tests__/schema-migration-rollback-rehearsal.test.ts`. | The [single-writer restart rehearsal](../reports/gateway-http-restart-2026-12-24.md) passed locally and on [main](https://github.com/sint-ai/sint-protocol/actions/runs/51537060954). Repeat on the release candidate. | P0 |
+| Release / supply-chain evidence | The [production audit](../reports/dependency-review-latest.md) and full workspace audit returned zero known vulnerabilities on 2026-12-24. | Repeat both audits against the release lockfile and attach fresh evidence. | P0 |
 | Factory Action Pack | Sprint 1 is shipped; simulation-first work and industrial pack have substantial shipped artifacts. | Run the end-to-end demo against a supported simulator and document the exact supported adapter matrix. | P1 |
 | VLA / Axonnic data governance | Token-bound lineage, digest-only provenance events and E2E conformance implement the reviewed VLA/OpenPI foundation. Unsupported signed enforcement contracts deny explicitly. | Guarded pilot, production model/transport integration and metrics dashboard. | P1 |
 | Spatial mission authorization | Token envelope is implemented; corridor and bridge context are partial. | GeoJSON/map resolvers, ROS2 odometry/TF context, multi-robot coordination fixtures. | P2 |
@@ -45,7 +45,7 @@ contract, and an operator-facing failure path.
 ### Release 0.1 — prove the supported core
 
 - Run clean install/build/typecheck/test/docs validation and record the output.
-- Repeat the [gateway-postgres-redis verification](../guides/production-slice-verification.md#verify-the-persistent-gateway) in CI for the release revision. The local rehearsal passed through two cold restarts.
+- Repeat the [gateway-postgres-redis verification](../guides/production-slice-verification.md#verify-the-persistent-gateway) in CI for the release revision. The [PR run](https://github.com/sint-ai/sint-protocol/actions/runs/51536480415) passed the two-restart rehearsal.
 - Keep only the gateway/interceptor + Postgres/ledger path in the supported
   deployment statement.
 - Eliminate prototype exemptions from any package claimed in that release.

@@ -18,6 +18,16 @@ This command:
 3. writes a raw audit artifact to `docs/reports/dependency-audit-YYYY-MM-DD.json`
 4. writes a summary report to `docs/reports/dependency-review-latest.md`
 
+If the audit fails to return complete severity counts, the command exits
+with an error and preserves the previous report. Check its date and lockfile
+hash before using it for a release.
+
+Run `pnpm audit` separately to include build and test dependencies. The
+production report excludes these packages. On 2026-12-24 the production
+audit went from 25 findings to zero and the full audit from 36 to zero.
+The updated toolchain was tested with Node 22.23.1 and pnpm 9.15.0.
+Use Node 22.12 or later on the Node 22 line for the jsdom 27 test environment.
+
 ## Optional Gate Mode
 
 To fail when high/critical vulnerabilities are present:
@@ -45,9 +55,9 @@ explicit remediation trail when findings exist.
 Most recent generated artifacts:
 
 - `docs/reports/dependency-review-latest.md`
-- `docs/reports/dependency-audit-2026-05-22.json`
+- `docs/reports/dependency-audit-2026-12-24.json`
 
-Current high-severity remediation tracker:
+Historical high-severity remediation tracker:
 
 - [Issue #209](https://github.com/sint-ai/sint-protocol/issues/209)
 

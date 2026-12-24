@@ -12,7 +12,8 @@ describe("API Client", () => {
   });
 
   afterEach(() => {
-    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    mockFetch.mockReset();
   });
 
   it("getHealth fetches /v1/health", async () => {
