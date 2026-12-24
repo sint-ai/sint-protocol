@@ -4,7 +4,10 @@
 
 import { describe, expect, it } from "vitest";
 import type { SintCapabilityToken, SintRequest } from "@pshkv/core";
-import { StaticSpatialCorridorVerifier } from "../src/spatial-corridor.js";
+import {
+  StaticSpatialCorridorVerifier,
+  staticCorridorVerifierFromCatalog,
+} from "../src/spatial-corridor.js";
 
 const token = {
   executionEnvelope: {
@@ -84,5 +87,36 @@ describe("StaticSpatialCorridorVerifier", () => {
 
     expect(result.verified).toBe(false);
     expect(result.reason).toBe("unknown corridor missing");
+  });
+
+  it("resolves GeoJSON catalog entries and fails closed for unknown IDs", async () => {
+    const catalogVerifier = staticCorridorVerifierFromCatalog({
+      "aisle-7": {
+        type: "Polygon",
+        coordinates: [[
+          [0, -1],
+          [10, -1],
+          [10, 1],
+          [0, 1],
+          [0, -1],
+        ]],
+        centerline: [
+          [0, 0],
+          [10, 0],
+        ],
+        nominalHeadingDeg: 90,
+      },
+    });
+
+    const inside = await catalogVerifier.verifyCorridor(requestAt(4, 0.25, 100), token);
+    expect(inside.verified).toBe(true);
+    expect(inside.insideCorridor).toBe(true);
+
+    const unknown = await catalogVerifier.verifyCorridor(
+      requestAt(4, 0, 90),
+      { executionEnvelope: { corridorId: "missing" } } as SintCapabilityToken,
+    );
+    expect(unknown.verified).toBe(false);
+    expect(unknown.reason).toBe("unknown corridor missing");
   });
 });

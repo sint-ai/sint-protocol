@@ -29,6 +29,7 @@ import {
   parseMcpResource,
   err,
   ok,
+  isPointInCorridorPolygon,
   type KineticEnvelopePlugin,
   type KineticTightenedConstraints,
   type SupervisionLevel,
@@ -40,6 +41,13 @@ import {
 } from "@pshkv/gate-capability-tokens";
 import { nowISO8601 } from "@pshkv/gate-capability-tokens";
 import { PluginFailureScope, type PluginFailureOptions } from "./plugin-failures.js";
+import {
+  evaluateSpatialCorridorOccupancy,
+  findNoGoViolation,
+  isFinitePoint,
+  resolveSpatialCorridorPolygon,
+  staticCorridorVerifierFromCatalog,
+} from "./spatial-corridor.js";
 import { assignTier, type TierAssignment } from "./tier-assigner.js";
 import { checkConstraints, type EnvelopeOverrides } from "./constraint-checker.js";
 import { checkForbiddenCombos, type TimedComboAction } from "./forbidden-combos.js";
@@ -433,6 +441,11 @@ export interface PolicyGatewayConfig extends PluginFailureOptions {
    */
   readonly spatialCorridorVerifier?: SpatialCorridorVerifierPlugin;
   /**
+   * Optional GeoJSON/local-frame corridor catalog used to resolve occupancy
+   * polygons and, when no custom verifier is configured, corridor geometry.
+   */
+  readonly spatialCorridorCatalog?: Readonly<Record<string, unknown>>;
+  /**
    * Optional goal hijack detector (ASI01).
    * Scans request params for prompt injection, role override, escalation
    * attempts, exfil probes, and cross-agent injection. Failures deny by default.
@@ -578,7 +591,12 @@ export class PolicyGateway {
     if (config.requireTrustedIssuers && (!config.trustedIssuers || config.trustedIssuers.length === 0)) {
       throw new Error("PolicyGateway: requireTrustedIssuers is enabled but trustedIssuers is missing or empty");
     }
-    this.config = config;
+    this.config = config.spatialCorridorCatalog && !config.spatialCorridorVerifier
+      ? {
+          ...config,
+          spatialCorridorVerifier: staticCorridorVerifierFromCatalog(config.spatialCorridorCatalog),
+        }
+      : config;
   }
 
   /**
@@ -2097,7 +2115,13 @@ export class PolicyGateway {
       );
     }
 
-    if (!envelope.requiresSpatialProof) {
+    const occupancyRequired =
+      envelope.maxRobotsPerZone !== undefined
+      || envelope.minConvoySpacingMeters !== undefined;
+    const noGoRequired = (envelope.noGoZones?.length ?? 0) > 0;
+    const spatialRequired = envelope.requiresSpatialProof === true || occupancyRequired || noGoRequired;
+
+    if (!spatialRequired) {
       return undefined;
     }
 
@@ -2108,6 +2132,43 @@ export class PolicyGateway {
         timestamp,
         "SPATIAL_PROOF_REQUIRED",
         "Spatial proof requires currentPosition evidence",
+      );
+    }
+
+    if (!isFinitePoint(physical.currentPosition)) {
+      return this.deny(
+        requestId,
+        timestamp,
+        "SPATIAL_PROOF_INVALID",
+        "Spatial proof currentPosition must contain finite coordinates",
+      );
+    }
+
+    if (
+      physical.currentHeadingDeg !== undefined
+      && !Number.isFinite(physical.currentHeadingDeg)
+    ) {
+      return this.deny(
+        requestId,
+        timestamp,
+        "SPATIAL_PROOF_INVALID",
+        "Spatial proof currentHeadingDeg must be a finite heading",
+      );
+    }
+
+    if (
+      physical.localizationConfidence !== undefined
+      && (
+        !Number.isFinite(physical.localizationConfidence)
+        || physical.localizationConfidence < 0
+        || physical.localizationConfidence > 1
+      )
+    ) {
+      return this.deny(
+        requestId,
+        timestamp,
+        "SPATIAL_PROOF_INVALID",
+        "Spatial proof localizationConfidence must be a finite value in [0, 1]",
       );
     }
 
@@ -2150,12 +2211,46 @@ export class PolicyGateway {
           `Spatial proof exceeded maxLocalizationAgeMs ${envelope.maxLocalizationAgeMs}`,
         );
       }
+    } else if (physical.localizationObservedAt !== undefined) {
+      const observedAtMs = new Date(physical.localizationObservedAt).getTime();
+      if (!Number.isFinite(observedAtMs)) {
+        return this.deny(
+          requestId,
+          timestamp,
+          "SPATIAL_PROOF_INVALID",
+          "Spatial proof localizationObservedAt is invalid",
+        );
+      }
+    }
+
+    if (noGoRequired) {
+      const violatedZone = findNoGoViolation(
+        { x: physical.currentPosition.x, y: physical.currentPosition.y },
+        envelope.noGoZones ?? [],
+      );
+      if (violatedZone) {
+        failures.emit("policy.spatial.corridor_violation", request.agentId, request.tokenId, {
+          corridorId: envelope.corridorId,
+          missionType: envelope.missionType,
+          reason: "position inside no-go zone",
+          noGoZone: violatedZone,
+        });
+        return this.deny(
+          requestId,
+          timestamp,
+          "SPATIAL_NO_GO_ZONE",
+          "Position is inside a token no-go zone",
+        );
+      }
     }
 
     const needsCorridorVerification =
-      envelope.maxDeviationMeters !== undefined
-      || envelope.maxHeadingDeviationDeg !== undefined
-      || this.config.spatialCorridorVerifier !== undefined;
+      envelope.requiresSpatialProof === true
+      && (
+        envelope.maxDeviationMeters !== undefined
+        || envelope.maxHeadingDeviationDeg !== undefined
+        || this.config.spatialCorridorVerifier !== undefined
+      );
 
     if (needsCorridorVerification) {
       if (!this.config.spatialCorridorVerifier) {
@@ -2236,6 +2331,95 @@ export class PolicyGateway {
         verifierRef: corridorResult.verifierRef,
         lateralDeviationMeters: corridorResult.lateralDeviationMeters,
         headingDeviationDeg: corridorResult.headingDeviationDeg,
+      });
+    }
+
+    if (occupancyRequired) {
+      const corridorId = envelope.corridorId ?? corridor?.corridorId;
+      if (!corridorId) {
+        return this.deny(
+          requestId,
+          timestamp,
+          "SPATIAL_CORRIDOR_OCCUPANCY",
+          "Occupancy checks require a corridorId",
+        );
+      }
+      if (request.executionContext?.corridorOccupants === undefined) {
+        return this.deny(
+          requestId,
+          timestamp,
+          "SPATIAL_OCCUPANCY_REQUIRED",
+          "Corridor occupancy snapshot is required for this token envelope",
+        );
+      }
+      const geometry = resolveSpatialCorridorPolygon(
+        corridorId,
+        this.config.spatialCorridorCatalog,
+        token.constraints.geofence,
+      );
+      if (!geometry.ok) {
+        return this.deny(
+          requestId,
+          timestamp,
+          "SPATIAL_CORRIDOR_OCCUPANCY",
+          geometry.reason,
+        );
+      }
+
+      if (!isPointInCorridorPolygon(
+        { x: physical.currentPosition.x, y: physical.currentPosition.y },
+        geometry.polygon,
+      )) {
+        failures.emit("policy.spatial.corridor_violation", request.agentId, request.tokenId, {
+          corridorId,
+          missionType: envelope.missionType,
+          reason: "position outside corridor polygon",
+          verifierRef: geometry.verifierRef,
+        });
+        return this.deny(
+          requestId,
+          timestamp,
+          "SPATIAL_CORRIDOR_VIOLATION",
+          "Position is outside the authorized corridor",
+        );
+      }
+
+      const occupancy = evaluateSpatialCorridorOccupancy({
+        corridorId,
+        polygon: geometry.polygon,
+        occupants: request.executionContext.corridorOccupants,
+        maxRobotsPerZone: envelope.maxRobotsPerZone ?? 256,
+        minConvoySpacingMeters: envelope.minConvoySpacingMeters ?? 0,
+        requesterId: request.agentId,
+        requesterPosition: {
+          x: physical.currentPosition.x,
+          y: physical.currentPosition.y,
+        },
+      });
+      if (!occupancy.allowed) {
+        failures.emit("policy.spatial.corridor_violation", request.agentId, request.tokenId, {
+          corridorId,
+          missionType: envelope.missionType,
+          reason: occupancy.reason,
+          occupancyCount: occupancy.occupancyCount,
+          occupantIds: occupancy.occupantIds,
+          maxRobotsPerZone: envelope.maxRobotsPerZone,
+          minConvoySpacingMeters: envelope.minConvoySpacingMeters,
+        });
+        return this.deny(
+          requestId,
+          timestamp,
+          "SPATIAL_CORRIDOR_OCCUPANCY",
+          occupancy.reason ?? "Corridor occupancy check failed",
+        );
+      }
+
+      failures.emit("policy.spatial.corridor_verified", request.agentId, request.tokenId, {
+        corridorId,
+        missionType: envelope.missionType,
+        occupancyCount: occupancy.occupancyCount,
+        occupantIds: occupancy.occupantIds,
+        verifierRef: geometry.verifierRef,
       });
     }
 

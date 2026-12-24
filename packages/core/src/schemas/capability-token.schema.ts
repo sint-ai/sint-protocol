@@ -50,6 +50,13 @@ export const geoPolygonSchema = z.object({
   ).min(3, "Polygon must have at least 3 coordinate pairs"),
 });
 
+/** Local-frame polygon in metres. Used by corridor no-go zones. */
+export const localFramePolygonSchema = z.object({
+  coordinates: z.array(
+    z.tuple([z.number(), z.number()]),
+  ).min(3, "Polygon must have at least 3 coordinate pairs"),
+}).strict();
+
 export const physicalConstraintsSchema = z.object({
   maxForceNewtons: z.number().positive().optional(),
   maxVelocityMps: z.number().positive().optional(),
@@ -186,6 +193,9 @@ export const executionEnvelopeSchema = z.object({
   maxLocalizationAgeMs: z.number().int().positive().optional(),
   minLocalizationConfidence: z.number().min(0).max(1).optional(),
   frameId: z.string().min(1).max(128).optional(),
+  maxRobotsPerZone: z.number().int().min(1).max(10_000).optional(),
+  minConvoySpacingMeters: z.number().min(0).optional(),
+  noGoZones: z.array(localFramePolygonSchema).min(1).max(32).optional(),
   maxChunkHorizonMs: z.number().int().positive().max(60_000).optional(),
   maxControlHz: z.number().positive().max(2_000).optional(),
   maxChunkVelocityMps: z.number().positive().optional(),

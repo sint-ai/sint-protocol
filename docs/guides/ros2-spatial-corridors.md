@@ -76,6 +76,39 @@ const interceptor = new ROS2Interceptor({
 - `evaluateCorridorOccupancy` counts robots that claim the corridor ID or sit
   inside the polygon, then reports over-capacity and convoy spacing violations.
 
+## PolicyGateway intercept enforcement
+
+Bridges only attach localization and occupancy facts. `PolicyGateway.intercept()`
+is the decision point.
+
+When a token `executionEnvelope` declares spatial or corridor requirements,
+intercept fails closed:
+
+- `requiresSpatialProof` still requires `currentPosition`. Missing, non-finite,
+  stale, low-confidence, or wrong-frame localization is denied.
+- If `spatialCorridorCatalog` is configured and no custom
+  `spatialCorridorVerifier` is supplied, the gateway binds
+  `staticCorridorVerifierFromCatalog()`. Unknown corridors, verifier failures,
+  and poses outside the resolved polygon deny the request.
+- `maxRobotsPerZone` / `minConvoySpacingMeters` require
+  `executionContext.corridorOccupants` plus resolvable corridor geometry from
+  the catalog or token geofence. Over-capacity, spacing violations, missing
+  snapshots, and poses outside the corridor deny.
+- `noGoZones` are local-frame exclusion polygons. A pose inside any zone denies
+  with `SPATIAL_NO_GO_ZONE`.
+
+Tokens and requests that omit these spatial fields keep the previous intercept
+path. Valid T2 motion still escalates for review rather than auto-allowing.
+
+```ts
+const gateway = new PolicyGateway({
+  resolveToken,
+  spatialCorridorCatalog: {
+    "evac-lane-a": evacuationCorridorGeoJson,
+  },
+});
+```
+
 ## Rescue and logistics geofence templates
 
 `GEOFENCE_TEMPLATES` now includes four local-frame polygons. Coordinates are

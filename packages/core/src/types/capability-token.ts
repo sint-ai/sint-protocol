@@ -304,6 +304,18 @@ export interface SintExecutionEnvelope {
   readonly minLocalizationConfidence?: number;
   /** Expected coordinate frame identifier for currentPosition evidence. */
   readonly frameId?: string;
+  /**
+   * Maximum robots allowed in the corridor/zone, including the requesting robot.
+   * When set, intercept evaluates fleet occupancy fail-closed.
+   */
+  readonly maxRobotsPerZone?: number;
+  /** Minimum convoy spacing in metres among corridor occupants. */
+  readonly minConvoySpacingMeters?: number;
+  /**
+   * Local-frame exclusion polygons. A pose inside any no-go zone is denied.
+   * Coordinates are `[x, y]` metres, not WGS84 longitude/latitude.
+   */
+  readonly noGoZones?: readonly GeoPolygon[];
   /** Continuous-policy stream limits. */
   readonly maxChunkHorizonMs?: DurationMs;
   readonly maxControlHz?: number;

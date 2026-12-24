@@ -104,6 +104,15 @@ export const hardwareSafetyContextSchema = z.object({
   controllerId: z.string().min(1).max(128).optional(),
 }).strict();
 
+export const corridorOccupantSchema = z.object({
+  robotId: z.string().min(1).max(128),
+  corridorId: z.string().min(1).max(128).optional(),
+  position: z.object({
+    x: z.number(),
+    y: z.number(),
+  }).strict(),
+}).strict();
+
 export const preapprovedCorridorSchema = z.object({
   corridorId: z.string().min(1).max(128),
   missionType: z.enum([
@@ -137,6 +146,7 @@ export const executionContextSchema = z.object({
   verifiableCompute: verifiableComputeContextSchema.optional(),
   hardwareSafety: hardwareSafetyContextSchema.optional(),
   preapprovedCorridor: preapprovedCorridorSchema.optional(),
+  corridorOccupants: z.array(corridorOccupantSchema).max(256).optional(),
   factoryReceiptChain: z.array(factoryReceiptChainEntrySchema).max(32).optional(),
   humanAuthority: humanAuthorityProofSchema.optional(),
   deploymentEvidence: z.array(deploymentEvidenceRefSchema).max(32).optional(),
