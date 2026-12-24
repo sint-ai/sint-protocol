@@ -13,10 +13,17 @@ export type {
   CryptoProfileVerificationInput,
   CryptoProfileVerifier,
   CryptoProfileVerifierRegistry,
+  PostQuantumSignatureSignerProvider,
   PostQuantumSignatureVerifierProvider,
+  PostQuantumSigningRequest,
   PostQuantumVerificationRequest,
 } from "./crypto-profile.js";
-export { issueCapabilityToken, computeSigningPayload } from "./issuer.js";
+export {
+  issueCapabilityToken,
+  computeSigningPayload,
+  computePostQuantumSigningPayload,
+} from "./issuer.js";
+export type { CapabilityTokenIssuanceOptions } from "./issuer.js";
 export type { SintCapabilityToken as CapabilityToken } from "@pshkv/core";
 export {
   validateCapabilityToken,
@@ -31,7 +38,7 @@ export {
 } from "./validator.js";
 export type { PhysicalActionContext, ModelRuntimeContext } from "./validator.js";
 export { delegateCapabilityToken } from "./delegator.js";
-export type { DelegationParams } from "./delegator.js";
+export type { DelegationParams, DelegationCryptoOptions } from "./delegator.js";
 export { RevocationStore } from "./revocation.js";
 export type { RevocationRecord } from "./revocation.js";
 export { canonicalJSONStringify, generateUUIDv7, nowISO8601 } from "./utils.js";

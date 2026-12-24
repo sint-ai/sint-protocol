@@ -18,56 +18,92 @@ import {
   type Result,
   type SintCapabilityToken,
   type SintCapabilityTokenRequest,
+  type SintPostQuantumSignature,
   capabilityTokenRequestSchema,
   err,
   ok,
 } from "@pshkv/core";
 import { sign } from "./crypto.js";
-import { canonicalJSONStringify, generateUUIDv7, nowISO8601 } from "./utils.js";
+import {
+  CLASSIC_ED25519_PROFILE,
+  HYBRID_ED25519_MLDSA65_PROFILE,
+  createHybridEd25519MlDsa65VerifierAdapter,
+  type PostQuantumSignatureSignerProvider,
+  type PostQuantumSignatureVerifierProvider,
+} from "./crypto-profile.js";
+import {
+  computePostQuantumSigningPayload,
+  computeSigningPayload,
+} from "./signing-payload.js";
+import { generateUUIDv7, nowISO8601 } from "./utils.js";
+
+export { computePostQuantumSigningPayload, computeSigningPayload };
 
 /**
- * Compute the canonical signing payload for a capability token.
- * The payload is a deterministic JSON string of all token fields
- * (excluding the signature itself).
- *
- * This MUST be a pure function — same inputs always produce same output.
- *
- * @example
- * ```ts
- * const payload = computeSigningPayload(token);
- * ```
+ * Optional crypto providers for hybrid issuance. Default issuance remains
+ * classic Ed25519 and fail-closed for mandatory PQ profiles.
  */
-export function computeSigningPayload(
-  token: Omit<SintCapabilityToken, "signature"> | SintCapabilityToken,
-): string {
-  return canonicalJSONStringify({
-    actions: token.actions,
-    attestationRequirements: token.attestationRequirements,
-    autonomyPolicy: token.autonomyPolicy,
-    humanAuthorityRequirements: token.humanAuthorityRequirements,
-    deploymentEnvelope: token.deploymentEnvelope,
-    manufacturingEnvelope: token.manufacturingEnvelope,
-    hazardousEnergyEnvelope: token.hazardousEnergyEnvelope,
-    behavioralConstraints: token.behavioralConstraints,
-    constraints: token.constraints,
-    cryptoProfile: token.cryptoProfile,
-    delegationChain: token.delegationChain,
-    delegationDepth: token.delegationDepth,
-    expiresAt: token.expiresAt,
-    executionEnvelope: token.executionEnvelope,
-    adaptationPermit: token.adaptationPermit,
-    issuedAt: token.issuedAt,
-    issuer: token.issuer,
-    modelConstraints: token.modelConstraints,
-    passportId: token.passportId,
-    postQuantumSignatures: token.postQuantumSignatures,
-    regulatedDataPolicy: token.regulatedDataPolicy,
-    resource: token.resource,
-    revocable: token.revocable,
-    revocationEndpoint: token.revocationEndpoint,
-    subject: token.subject,
-    tokenId: token.tokenId,
-    verifiableComputeRequirements: token.verifiableComputeRequirements,
+export interface CapabilityTokenIssuanceOptions {
+  readonly mlDsa65Signer?: PostQuantumSignatureSignerProvider;
+  readonly mlDsa65Verifier?: PostQuantumSignatureVerifierProvider;
+}
+
+function requestedPublicKeyRef(
+  request: SintCapabilityTokenRequest,
+): string | undefined {
+  const entries = request.postQuantumSignatures ?? [];
+  if (entries.length === 0) return undefined;
+  if (entries.length !== 1 || entries[0]?.algorithm !== "ML-DSA-65") {
+    return undefined;
+  }
+  const publicKeyRef = entries[0].publicKeyRef.trim();
+  return publicKeyRef.length > 0 ? publicKeyRef : undefined;
+}
+
+function signHybridMlDsa65(
+  unsignedToken: Omit<SintCapabilityToken, "signature">,
+  signer: PostQuantumSignatureSignerProvider,
+): Result<SintPostQuantumSignature, CapabilityTokenError> {
+  if (signer.algorithm !== "ML-DSA-65") {
+    return err("UNSUPPORTED_CRYPTO_PROFILE");
+  }
+  const publicKeyRef = signer.publicKeyRef.trim();
+  if (publicKeyRef.length === 0) {
+    return err("MALFORMED_TOKEN");
+  }
+
+  const pqPayload = computePostQuantumSigningPayload({
+    ...unsignedToken,
+    postQuantumSignatures: [
+      {
+        algorithm: "ML-DSA-65",
+        publicKeyRef,
+        signature: "pending",
+        ...(signer.verifierRef ? { verifierRef: signer.verifierRef } : {}),
+      },
+    ],
+  });
+
+  let pqSignature: string;
+  try {
+    pqSignature = signer.sign({
+      canonicalPayload: pqPayload,
+      algorithm: "ML-DSA-65",
+      publicKeyRef,
+    });
+  } catch {
+    return err("INVALID_SIGNATURE");
+  }
+
+  if (typeof pqSignature !== "string" || pqSignature.trim().length === 0) {
+    return err("INVALID_SIGNATURE");
+  }
+
+  return ok({
+    algorithm: "ML-DSA-65",
+    publicKeyRef,
+    signature: pqSignature,
+    ...(signer.verifierRef ? { verifierRef: signer.verifierRef } : {}),
   });
 }
 
@@ -103,6 +139,7 @@ export function computeSigningPayload(
 export function issueCapabilityToken(
   request: SintCapabilityTokenRequest,
   issuerPrivateKey: string,
+  options?: CapabilityTokenIssuanceOptions,
 ): Result<SintCapabilityToken, CapabilityTokenError> {
   // Validate input via Zod schema
   const parsed = capabilityTokenRequestSchema.safeParse(request);
@@ -117,10 +154,32 @@ export function issueCapabilityToken(
     return err("TOKEN_EXPIRED");
   }
 
-  // PQ/hybrid profiles are mandatory once selected. Do not mint a token that
-  // claims PQ assurance until a real PQ signer/verifier is wired.
-  if ((request.cryptoProfile ?? "classic-ed25519") !== "classic-ed25519") {
+  const cryptoProfile = request.cryptoProfile ?? CLASSIC_ED25519_PROFILE;
+  // PQ-only profiles stay fail-closed. Hybrid issuance requires an explicit
+  // ML-DSA-65 signer; otherwise the request is rejected.
+  if (
+    cryptoProfile !== CLASSIC_ED25519_PROFILE &&
+    cryptoProfile !== HYBRID_ED25519_MLDSA65_PROFILE
+  ) {
     return err("UNSUPPORTED_CRYPTO_PROFILE");
+  }
+  if (cryptoProfile === HYBRID_ED25519_MLDSA65_PROFILE && !options?.mlDsa65Signer) {
+    return err("UNSUPPORTED_CRYPTO_PROFILE");
+  }
+  if (cryptoProfile === HYBRID_ED25519_MLDSA65_PROFILE) {
+    const requestedRef = requestedPublicKeyRef(request);
+    if (
+      (request.postQuantumSignatures?.length ?? 0) > 0 &&
+      requestedRef === undefined
+    ) {
+      return err("MALFORMED_TOKEN");
+    }
+    if (
+      requestedRef !== undefined &&
+      requestedRef !== options!.mlDsa65Signer!.publicKeyRef.trim()
+    ) {
+      return err("MALFORMED_TOKEN");
+    }
   }
 
   // Generate token ID and timestamp
@@ -128,7 +187,7 @@ export function issueCapabilityToken(
   const issuedAt = nowISO8601();
 
   // Construct the unsigned token
-  const unsignedToken: Omit<SintCapabilityToken, "signature"> = {
+  let unsignedToken: Omit<SintCapabilityToken, "signature"> = {
     tokenId,
     issuer: request.issuer,
     subject: request.subject,
@@ -158,9 +217,27 @@ export function issueCapabilityToken(
     postQuantumSignatures: request.postQuantumSignatures,
   };
 
+  if (cryptoProfile === HYBRID_ED25519_MLDSA65_PROFILE) {
+    const pqSignature = signHybridMlDsa65(unsignedToken, options!.mlDsa65Signer!);
+    if (!pqSignature.ok) return pqSignature;
+    unsignedToken = {
+      ...unsignedToken,
+      cryptoProfile: HYBRID_ED25519_MLDSA65_PROFILE,
+      postQuantumSignatures: [pqSignature.value],
+    };
+  }
+
   // Sign the canonical payload
   const payload = computeSigningPayload(unsignedToken);
   const signature = sign(issuerPrivateKey, payload);
+  const issued = { ...unsignedToken, signature };
 
-  return ok({ ...unsignedToken, signature });
+  if (cryptoProfile === HYBRID_ED25519_MLDSA65_PROFILE && options?.mlDsa65Verifier) {
+    const verified = createHybridEd25519MlDsa65VerifierAdapter(
+      options.mlDsa65Verifier,
+    )({ token: issued, signingPayload: payload });
+    if (!verified.ok) return verified;
+  }
+
+  return ok(issued);
 }

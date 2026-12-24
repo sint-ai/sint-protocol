@@ -1,17 +1,22 @@
 /**
  * Post-quantum crypto-agility conformance.
  *
- * This test intentionally does not claim PQ verification support. It locks the
- * migration contract: classic Ed25519 remains compatible, while mandatory
- * hybrid/PQ profiles fail closed until a real verifier implementation exists.
+ * Default issuance and validation remain fail-closed for mandatory hybrid/PQ
+ * profiles. Hybrid issuance is available only when an explicit ML-DSA-65
+ * signer and verifier are supplied. This suite does not claim a bundled
+ * post-quantum implementation or external certification.
  */
 
 import { describe, expect, it } from "vitest";
 import {
+  createPostQuantumVerifierRegistry,
   generateKeypair,
+  hashSha256,
   issueCapabilityToken,
   sign,
   validateCapabilityToken,
+  type PostQuantumSignatureSignerProvider,
+  type PostQuantumSignatureVerifierProvider,
 } from "@pshkv/gate-capability-tokens";
 import type { SintCapabilityToken, SintCapabilityTokenRequest } from "@pshkv/core";
 import { computeSigningPayload } from "@pshkv/gate-capability-tokens";
@@ -151,5 +156,54 @@ describe("Post-quantum crypto agility fixture v1", () => {
     expect(hybridPayload).not.toBe(classicPayload);
     expect(hybridPayload).toContain("hybrid-ed25519-mldsa65");
     expect(hybridPayload).toContain("ML-DSA-65");
+  });
+
+  it("mints and validates hybrid tokens only when signer and verifier providers are wired", () => {
+    const { request, issuerPrivateKey } = baseRequest();
+    const publicKeyRef = "pq://issuer/ml-dsa-65/2026-05";
+    const signer: PostQuantumSignatureSignerProvider = {
+      algorithm: "ML-DSA-65",
+      publicKeyRef,
+      sign({ canonicalPayload, publicKeyRef: keyRef }) {
+        return keyRef === publicKeyRef
+          ? hashSha256(`${publicKeyRef}:${canonicalPayload}`)
+          : "";
+      },
+    };
+    const verifier: PostQuantumSignatureVerifierProvider = {
+      algorithm: "ML-DSA-65",
+      verify({ canonicalPayload, publicKeyRef: keyRef, signature }) {
+        return (
+          keyRef === publicKeyRef &&
+          signature === hashSha256(`${publicKeyRef}:${canonicalPayload}`)
+        );
+      },
+    };
+
+    const issued = issueCapabilityToken(
+      {
+        ...request,
+        cryptoProfile: "hybrid-ed25519-mldsa65",
+      },
+      issuerPrivateKey,
+      { mlDsa65Signer: signer, mlDsa65Verifier: verifier },
+    );
+    expect(issued.ok).toBe(true);
+    if (!issued.ok) return;
+
+    const closed = validateCapabilityToken(issued.value, {
+      resource: request.resource,
+      action: "call",
+    });
+    expect(closed).toEqual({ ok: false, error: "UNSUPPORTED_CRYPTO_PROFILE" });
+
+    const opened = validateCapabilityToken(issued.value, {
+      resource: request.resource,
+      action: "call",
+      cryptoProfileVerifiers: createPostQuantumVerifierRegistry({
+        mlDsa65Provider: verifier,
+      }),
+    });
+    expect(opened.ok).toBe(true);
   });
 });

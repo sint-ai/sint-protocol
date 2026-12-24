@@ -37,6 +37,7 @@ import {
 import {
   hashSha256,
   validateCapabilityToken,
+  type CryptoProfileVerifierRegistry,
   type RevocationStore,
 } from "@pshkv/gate-capability-tokens";
 import { nowISO8601 } from "@pshkv/gate-capability-tokens";
@@ -376,6 +377,11 @@ export interface PolicyGatewayConfig extends PluginFailureOptions {
    */
   readonly requireTrustedIssuers?: boolean;
   readonly revocationStore?: RevocationStore;
+  /**
+   * Optional crypto-profile verifiers for hybrid/PQ tokens. Unconfigured
+   * mandatory profiles remain fail-closed with UNSUPPORTED_CRYPTO_PROFILE.
+   */
+  readonly cryptoProfileVerifiers?: CryptoProfileVerifierRegistry;
   /** Trusted, pure quote resolver. Raw request attestation fields are never authority. */
   readonly resolveVerifiedAttestation?: (
     request: SintRequest,
@@ -630,7 +636,8 @@ export class PolicyGateway {
 
     if (this.config.trustedIssuers || this.config.requireTrustedIssuers) {
       const trust = await verifyTokenTrustChain(token, this.config.resolveToken,
-        this.config.trustedIssuers ?? [], this.config.revocationStore);
+        this.config.trustedIssuers ?? [], this.config.revocationStore,
+        this.config.cryptoProfileVerifiers);
       if (!trust.ok) return err({ code: "TOKEN_INVALID", reason: `Token trust chain failed: ${trust.error}` });
     }
 
@@ -806,7 +813,8 @@ export class PolicyGateway {
     if (this.config.trustedIssuers || this.config.requireTrustedIssuers) {
       const trustCheck = await failures.run("token.trustChain", async () => ({ trust:
         await verifyTokenTrustChain(token, this.config.resolveToken,
-          this.config.trustedIssuers ?? [], this.config.revocationStore) }));
+          this.config.trustedIssuers ?? [], this.config.revocationStore,
+          this.config.cryptoProfileVerifiers) }));
       if (!trustCheck.ok) return failures.deny(trustCheck.error);
       if (!trustCheck.value.trust.ok) {
         return this.deny(requestId, timestamp, trustCheck.value.trust.error,
@@ -1953,6 +1961,7 @@ export class PolicyGateway {
     return validateCapabilityToken(token, {
       resource: request.resource,
       action: request.action,
+      cryptoProfileVerifiers: this.config.cryptoProfileVerifiers,
       modelContext: {
         modelId: request.executionContext?.model?.modelId,
         modelVersion: request.executionContext?.model?.modelVersion,

@@ -7,7 +7,10 @@ import {
   createPostQuantumVerifierRegistry,
   type PostQuantumSignatureVerifierProvider,
 } from "./crypto-profile.js";
-import { computeSigningPayload } from "./issuer.js";
+import {
+  computePostQuantumSigningPayload,
+  computeSigningPayload,
+} from "./issuer.js";
 import { validateTokenSignature } from "./validator.js";
 import { generateUUIDv7, nowISO8601 } from "./utils.js";
 
@@ -91,9 +94,8 @@ describe("Post-Quantum Gate 2 — ML-DSA-65 verifier adapter", () => {
     const provider = makeDeterministicTestProvider(keyRef);
     const registry = createPostQuantumVerifierRegistry({ mlDsa65Provider: provider });
 
-    // First construct unsigned token with placeholder PQ entry? No: signingPayload includes postQuantumSignatures!
-    // In hybrid mode, computeSigningPayload covers all token fields except classic signature;
-    // the provider verifies canonicalPayload for the token.
+    // Hybrid Ed25519 covers the full token body, including PQ signature bytes.
+    // ML-DSA-65 covers the same body with those signature bytes omitted.
     const unsignedNoPq: Omit<SintCapabilityToken, "signature"> = {
       tokenId: generateUUIDv7(),
       issuer: issuer.publicKey,
@@ -117,12 +119,13 @@ describe("Post-Quantum Gate 2 — ML-DSA-65 verifier adapter", () => {
       ],
     };
     const payload = computeSigningPayload(unsignedNoPq);
+    const pqPayload = computePostQuantumSigningPayload(unsignedNoPq);
     const exactProvider: PostQuantumSignatureVerifierProvider = {
       algorithm: "ML-DSA-65",
       verify({ canonicalPayload, publicKeyRef, signature }) {
         return (
           publicKeyRef === keyRef &&
-          canonicalPayload === payload &&
+          canonicalPayload === pqPayload &&
           signature === "valid-pq-sig"
         );
       },

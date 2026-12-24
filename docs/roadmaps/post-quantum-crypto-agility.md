@@ -20,6 +20,9 @@ Implemented today:
 - a pluggable token crypto-profile verifier registry
 - fail-closed validation for mandatory non-classic token profiles until a real
   PQ verifier is wired
+- pluggable ML-DSA-65 signer and verifier adapters for hybrid issuance
+- hybrid `Ed25519 + ML-DSA-65` token issuance, delegation, persistence, and
+  revocation when those providers are supplied
 
 The current compatible profile is:
 
@@ -35,8 +38,11 @@ pq-mldsa65
 pq-slh-dsa
 ```
 
-Until SINT ships an audited verifier for those profiles, issuance and validation
-fail closed with `UNSUPPORTED_CRYPTO_PROFILE`.
+Until a deployment wires an audited ML-DSA-65 provider, default issuance and
+validation fail closed with `UNSUPPORTED_CRYPTO_PROFILE`. Hybrid issuance is
+available only through the explicit signer/verifier adapters. This repository
+does not bundle an ML-DSA implementation and does not claim external
+certification.
 
 ## Target Standards
 
@@ -91,12 +97,19 @@ Candidate implementation paths:
 
 ### Gate 3. Hybrid Token Issuance
 
+Status: implemented for pluggable providers.
+
 Exit criteria:
 
 - issuer can mint `hybrid-ed25519-mldsa65`
 - validator requires both Ed25519 and ML-DSA-65 to verify
 - delegation preserves hybrid requirements without attenuation escape
 - revocation and persistence preserve both signature families
+
+Default issuance remains classic Ed25519. Hybrid minting requires an operator-
+supplied ML-DSA-65 signer. Validation still requires both signature families
+and fails closed when no verifier is configured. PQ-only profiles remain
+unsupported.
 
 ### Gate 4. Evidence Ledger Hash Agility
 
