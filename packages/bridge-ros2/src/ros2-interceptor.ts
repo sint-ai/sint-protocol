@@ -22,6 +22,12 @@ import {
   actionToResourceUri,
   extractPhysicalContext,
 } from "./ros2-resource-mapper.js";
+import {
+  extractSpatialContextFromRos2Message,
+  isRos2LocalizationMessageType,
+  validateRos2SpatialContext,
+  type ROS2SpatialPhysicalContext,
+} from "./ros2-spatial-context.js";
 
 /** Configuration for the ROS 2 interceptor. */
 export interface ROS2InterceptorConfig {
@@ -47,6 +53,16 @@ export interface ROS2InterceptorConfig {
    * When set, SINT can estimate linear speed from custom wheel messages.
    */
   readonly differentialDriveWheelRadiusM?: number;
+  /**
+   * Latest validated localization snapshot. Used when the intercepted command
+   * itself is not a pose source (for example `/cmd_vel`). Invalid snapshots
+   * are omitted so the gateway can fail closed when spatial proof is required.
+   */
+  readonly localization?:
+    | ROS2SpatialPhysicalContext
+    | (() => ROS2SpatialPhysicalContext | undefined);
+  /** Optional child frame required when parsing TF localization messages. */
+  readonly localizationChildFrameId?: string;
 }
 
 /**
@@ -78,6 +94,10 @@ export class ROS2Interceptor {
   private readonly isaacNormalize: boolean;
   private readonly differentialDriveNormalize: boolean;
   private readonly differentialDriveWheelRadiusM?: number;
+  private readonly localization?:
+    | ROS2SpatialPhysicalContext
+    | (() => ROS2SpatialPhysicalContext | undefined);
+  private readonly localizationChildFrameId?: string;
 
   constructor(config: ROS2InterceptorConfig) {
     this.gateway = config.gateway;
@@ -88,6 +108,8 @@ export class ROS2Interceptor {
     this.isaacNormalize = config.isaacNormalize ?? false;
     this.differentialDriveNormalize = config.differentialDriveNormalize ?? false;
     this.differentialDriveWheelRadiusM = config.differentialDriveWheelRadiusM;
+    this.localization = config.localization;
+    this.localizationChildFrameId = config.localizationChildFrameId;
   }
 
   /**
@@ -111,12 +133,10 @@ export class ROS2Interceptor {
       }),
       action: "publish",
       params: message.data,
-      physicalContext: physicalCtx
-        ? {
-            currentVelocityMps: physicalCtx.currentVelocityMps,
-            currentForceNewtons: physicalCtx.currentForceNewtons,
-          }
-        : undefined,
+      physicalContext: mergePhysicalContext(
+        physicalCtx,
+        this.resolveSpatialContext(message),
+      ),
     };
 
     return this.evaluate(request, message.topicName);
@@ -155,6 +175,7 @@ export class ROS2Interceptor {
       resource: serviceToResourceUri(serviceCall.serviceName),
       action: "call",
       params: serviceCall.request,
+      physicalContext: mergePhysicalContext(undefined, this.resolveSpatialContext()),
     };
 
     return this.evaluate(request, serviceCall.serviceName);
@@ -172,9 +193,31 @@ export class ROS2Interceptor {
       resource: actionToResourceUri(actionGoal.actionName),
       action: "call",
       params: actionGoal.goal,
+      physicalContext: mergePhysicalContext(undefined, this.resolveSpatialContext()),
     };
 
     return this.evaluate(request, actionGoal.actionName);
+  }
+
+  private resolveSpatialContext(message?: ROS2TopicMessage): ROS2SpatialPhysicalContext | undefined {
+    if (message && isRos2LocalizationMessageType(message.messageType)) {
+      const parsed = extractSpatialContextFromRos2Message(message.messageType, message.data, {
+        fallbackObservedAt: message.timestamp,
+        ...(this.localizationChildFrameId !== undefined
+          ? { childFrameId: this.localizationChildFrameId }
+          : {}),
+      });
+      return parsed.ok ? parsed.value : undefined;
+    }
+
+    const snapshot = typeof this.localization === "function"
+      ? this.localization()
+      : this.localization;
+    if (!snapshot) {
+      return undefined;
+    }
+    const validated = validateRos2SpatialContext(snapshot);
+    return validated.ok ? validated.value : undefined;
   }
 
   private async evaluate(request: SintRequest, resourceName: string): Promise<ROS2InterceptResult> {
@@ -196,4 +239,37 @@ export class ROS2Interceptor {
 
     return result;
   }
+}
+
+function mergePhysicalContext(
+  command:
+    | {
+        currentVelocityMps?: number;
+        currentForceNewtons?: number;
+      }
+    | undefined,
+  spatial: ROS2SpatialPhysicalContext | undefined,
+): SintRequest["physicalContext"] | undefined {
+  if (!command && !spatial) {
+    return undefined;
+  }
+  return {
+    ...(command?.currentVelocityMps !== undefined
+      ? { currentVelocityMps: command.currentVelocityMps }
+      : {}),
+    ...(command?.currentForceNewtons !== undefined
+      ? { currentForceNewtons: command.currentForceNewtons }
+      : {}),
+    ...(spatial
+      ? {
+          currentPosition: spatial.currentPosition,
+          currentHeadingDeg: spatial.currentHeadingDeg,
+          localizationObservedAt: spatial.localizationObservedAt,
+          frameId: spatial.frameId,
+          ...(spatial.localizationConfidence !== undefined
+            ? { localizationConfidence: spatial.localizationConfidence }
+            : {}),
+        }
+      : {}),
+  };
 }

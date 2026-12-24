@@ -92,6 +92,62 @@ export const GEOFENCE_TEMPLATES = {
       [-50, -50],
     ] as [number, number][],
   },
+
+  /**
+   * Evacuation corridor: 100 m × 4 m lane.
+   * Origin at the corridor entrance, centred on width.
+   */
+  EVACUATION_CORRIDOR_100M: {
+    coordinates: [
+      [0, -2],
+      [100, -2],
+      [100, 2],
+      [0, 2],
+      [0, -2],
+    ] as [number, number][],
+  },
+
+  /**
+   * Casualty pickup zone: 8 m × 8 m square.
+   * Origin at centre.
+   */
+  CASUALTY_PICKUP_ZONE: {
+    coordinates: [
+      [-4, -4],
+      [4, -4],
+      [4, 4],
+      [-4, 4],
+      [-4, -4],
+    ] as [number, number][],
+  },
+
+  /**
+   * Staging area: 50 m × 50 m square.
+   * Origin at centre.
+   */
+  STAGING_AREA_50M: {
+    coordinates: [
+      [-25, -25],
+      [25, -25],
+      [25, 25],
+      [-25, 25],
+      [-25, -25],
+    ] as [number, number][],
+  },
+
+  /**
+   * Hazard no-go zone: 10 m × 10 m square.
+   * Origin at centre. Intended as an exclusion polygon, not a travel lane.
+   */
+  HAZARD_NO_GO_ZONE: {
+    coordinates: [
+      [-5, -5],
+      [5, -5],
+      [5, 5],
+      [-5, 5],
+      [-5, -5],
+    ] as [number, number][],
+  },
 } as const;
 
 /**
