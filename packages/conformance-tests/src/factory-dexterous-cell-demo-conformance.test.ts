@@ -5,12 +5,17 @@
  * refusal, approval-gated dispatch, VLA safe-stop, and evidence export.
  */
 
+import { readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { ApprovalTier } from "@pshkv/core";
 import {
   loadFactoryDexterousCellDemoFixture,
   runFactoryDexterousCellDemo,
 } from "./factory-dexterous-cell-demo.js";
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 
 describe("Factory dexterous-cell demo fixture v1", () => {
   const fixture = loadFactoryDexterousCellDemoFixture();
@@ -20,6 +25,26 @@ describe("Factory dexterous-cell demo fixture v1", () => {
     expect(fixture.scopeNote).toContain("does not claim live robot");
     expect(fixture.successCriteria.claimsRemainSimulationOnly).toBe(true);
     expect(fixture.cell.resource).toBe("ros2:///joint_commands");
+  });
+
+  it("builds the in-repo simulator packages before running the demo command", () => {
+    const rootPackage = JSON.parse(readFileSync(resolve(ROOT, "package.json"), "utf8")) as {
+      scripts: Record<string, string>;
+    };
+    const command = rootPackage.scripts["demo:factory-dexterous-cell"];
+    expect(command).toContain("turbo run build --force");
+    expect(command).toContain("@pshkv/engine-effect-simulator");
+    expect(command).toContain("@pshkv/gate-policy-gateway");
+    expect(command).toContain("@pshkv/execution-broker");
+    expect(command).toContain("@pshkv/demonstration-provenance");
+    expect(command).toContain("@pshkv/bridge-openpi");
+    expect(command).toContain("factory-dexterous-cell-demo-conformance.test.ts");
+
+    const provenancePackage = JSON.parse(
+      readFileSync(resolve(ROOT, "packages/demonstration-provenance/package.json"), "utf8"),
+    ) as { scripts: Record<string, string> };
+    expect(provenancePackage.scripts.build).toContain("--force");
+    expect(provenancePackage.scripts.clean).toContain("tsbuildinfo");
   });
 
   it("runs refusal, approval, safe-stop, and evidence export through the gateway and broker", async () => {

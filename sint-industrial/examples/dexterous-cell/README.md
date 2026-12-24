@@ -18,3 +18,5 @@ It demonstrates a software-only factory/VLA loop:
 
 The simulator is the in-repo deterministic effect simulator. This example
 does not claim live robot, PLC, Gazebo, Isaac Sim, or OpenPI GPU execution.
+The 2026-12-24 run is recorded in
+`docs/reports/factory-in-repo-simulator-demo-2026-12-24.md`.

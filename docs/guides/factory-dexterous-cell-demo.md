@@ -9,13 +9,17 @@ The purpose is to show the control boundary. It is not a live robot, PLC,
 GPU OpenPI, Gazebo, Isaac Sim, or vendor-pilot claim.
 
 ```bash
+pnpm install --frozen-lockfile
 pnpm run demo:factory-dexterous-cell
 ```
 
-The command runs
+The command builds the gateway, in-repo effect simulator, execution broker,
+demonstration provenance, and OpenPI bridge packages, then runs
 [`packages/conformance-tests/src/factory-dexterous-cell-demo-conformance.test.ts`](../../packages/conformance-tests/src/factory-dexterous-cell-demo-conformance.test.ts)
 against
 [`packages/conformance-tests/fixtures/industrial/factory-dexterous-cell-demo.v1.json`](../../packages/conformance-tests/fixtures/industrial/factory-dexterous-cell-demo.v1.json).
+The [2026-12-24 in-repo simulator run](../reports/factory-in-repo-simulator-demo-2026-12-24.md)
+records that path.
 
 ## What the run proves
 
@@ -60,3 +64,4 @@ certify machine capability, part quality, or regulatory compliance.
 - [VLA Governance](../vla-governance.md)
 - [Authenticated factory evidence](./authenticated-factory-evidence.md)
 - [Dexterous-cell example](../../sint-industrial/examples/dexterous-cell/README.md)
+- [In-repo simulator run evidence](../reports/factory-in-repo-simulator-demo-2026-12-24.md)
