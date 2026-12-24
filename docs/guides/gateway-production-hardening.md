@@ -46,6 +46,8 @@ the [embodied authorization roadmap](../roadmaps/embodied-authorization-whitepap
 | `SINT_APPROVAL_OPERATOR_KEYS` | comma-separated Ed25519 operator public keys | Production approval votes require a fresh signature from a non-agent allowlisted key. |
 | `SINT_SIMULATION_SIGNERS` | comma-separated Ed25519 simulator public keys | T2/T3 requests require a fresh, exact, signed V2 simulation pass receipt before they can continue to approval or execution. |
 | `SINT_ALLOWED_ORIGINS` | explicit browser origins, if needed | Production browser requests from other origins are refused. |
+| `SINT_TLS_CERT` / `SINT_TLS_KEY` | optional in-process classical TLS | Terminate TLS 1.2+ in the gateway, or terminate TLS at a verified reverse proxy. Incomplete TLS configuration fails startup. |
+| `SINT_TLS_PROFILE` | `classic` | In-process hybrid/PQ TLS profiles fail closed. Do not claim PQ TLS unless that deployment has verified the negotiated group. See [gateway transport hardening](./gateway-transport-hardening.md). |
 
 For `POST /v1/approvals/:requestId/resolve`, sign the canonical JSON object
 `{requestId,status,by,signedAt,reason}` with the operator private key. Use
@@ -116,6 +118,7 @@ Before tagging a production release:
 - `/v1/intercept` denies a T2/T3 request without a signed V2 simulation receipt
 - token revoke causes the same token to fail closed on the next intercept
 - ledger proof endpoint returns `proofValid=true` for the policy decision event
+- classical TLS is terminated in-process or at a verified proxy; production docs do not claim PQ TLS unless that deployment verified it
 
 ## Migration And Rollback Notes
 

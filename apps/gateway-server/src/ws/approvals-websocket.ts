@@ -8,6 +8,7 @@
  */
 
 import type { Server as HttpServer, IncomingMessage } from "node:http";
+import type { Server as HttpsServer } from "node:https";
 import { WebSocketServer, type WebSocket } from "ws";
 import type { ServerContext } from "../server.js";
 import { globalApprovalBus } from "./ws-approval-stream.js";
@@ -47,7 +48,7 @@ function safeSend(socket: WebSocket, payload: unknown): void {
  * Path: /v1/approvals/ws
  */
 export function attachApprovalsWebSocket(
-  server: HttpServer,
+  server: HttpServer | HttpsServer,
   ctx: ServerContext,
   options?: ApprovalsWebSocketOptions,
 ): void {

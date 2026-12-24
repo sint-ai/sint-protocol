@@ -5,7 +5,7 @@ SINT now supports approval queue streaming over WebSocket in addition to SSE.
 ## Endpoints
 
 - SSE: `GET /v1/approvals/events`
-- WebSocket: `ws://<host>/v1/approvals/ws`
+- WebSocket: `ws://<host>/v1/approvals/ws`, or `wss://<host>/v1/approvals/ws` when in-process TLS is enabled
 
 ## Authentication
 

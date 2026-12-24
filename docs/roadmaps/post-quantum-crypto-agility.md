@@ -27,6 +27,10 @@ Implemented today:
   revocation when those providers are supplied
 - Evidence Ledger `hashAlgorithm` metadata with SHA-256, SHA-384, and SHA-512
 - proof receipts that bind the ledger hash algorithm into the signed payload
+- optional in-process classical TLS 1.2+ for the gateway, with fail-closed
+  handling for incomplete TLS configuration
+- documented separation between TLS experiments and application token
+  signatures; in-process hybrid/PQ TLS profiles fail closed
 
 The current compatible profile is:
 
@@ -151,12 +155,25 @@ Mixed-profile migration for existing ledgers:
 
 ### Gate 5. Gateway Transport Hardening
 
+Status: implemented for classical in-process TLS and the documented experiment
+path. Default gateway listeners remain HTTP for backward compatibility.
+In-process TLS uses Node's built-in HTTPS/TLS stack and is classical TLS 1.2+.
+This is transport hardening, not a claim of PQ TLS, quantum-resistant
+signatures, or external certification.
+
 Exit criteria:
 
 - deployment docs explain hybrid/PQ TLS experiments separately from application
   token signatures
 - OQS/OpenSSL provider test path is documented
 - production docs avoid claiming PQ TLS unless the deployment has verified it
+
+Operator guide: [gateway transport hardening](../guides/gateway-transport-hardening.md).
+
+In-process `SINT_TLS_PROFILE=hybrid-experiment` and
+`SINT_TLS_PROFILE=pq-experiment` fail closed. Node TLS cannot verify hybrid or
+PQ groups, so those experiments belong on a separately verified OpenSSL/OQS
+terminator. Unconfigured PQ token profiles continue to fail closed.
 
 ## Non-Goals For The First Slice
 
