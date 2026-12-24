@@ -82,7 +82,7 @@ developer runs can still omit services; their optional skips do not count as
 integration validation.
 
 The explicit inventory in `scripts/lib/integration-gate.mjs` includes the
-PostgreSQL stores, Redis cache/revocation bus, gateway restart, and signed-token
+PostgreSQL stores, Redis cache/revocation bus, [HTTP restart rehearsal](./production-slice-verification.md#verify-the-persistent-gateway), and signed-token
 SQL matrix. Add new service integration files to this inventory. Each run writes
 fresh JSON reports and a success summary under `coverage/integrations/run-*`;
 CI uploads the reports as evidence, including available reports after a failure.
@@ -149,6 +149,25 @@ Before tagging a production release:
   `migrations/*.sql` glob does not include that rollback file.
 - Redis may be restarted independently, but revocation state must be replayed or
   reloaded from durable token/ledger state before accepting traffic.
+
+## Ledger recovery
+
+Run one gateway writer per ledger. Startup verifies the full chain and
+rebuilds local revocations from committed `agent.capability.revoked` events
+before serving requests. Redis pub/sub delivers updates to live subscribers.
+
+A failed replay or uncertain append keeps readiness down until the context
+is rebuilt. Treat `AUDIT_UNAVAILABLE` as a failed operation. HTTP 503 does
+not guarantee rollback of a token write. If Redis propagation fails, check
+for a committed revocation even when the API returns
+`REVOCATION_PROPAGATION_UNAVAILABLE`.
+
+Drain traffic, preserve the ledger and compare the last acknowledged
+operations with PostgreSQL before restarting. Never rewrite events to
+close sequence gaps. Older deployments may have recorded revocations only
+in memory. Reconcile affected tokens against operator records before restoring
+traffic. Keep traffic drained if continuity cannot be established. Check
+`/v1/ready` and verify that revoked tokens are denied before resuming.
 
 ## Compose Profile
 

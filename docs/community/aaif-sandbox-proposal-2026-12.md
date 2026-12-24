@@ -43,8 +43,10 @@ gateway, PostgreSQL, Redis and signed requests. The [verification guide](../guid
 and [signed report](../reports/production-slice-validation-artifact.md)
 cover issuance, interception, evidence persistence, proof and revocation.
 [CI on the merged revision](https://github.com/sint-ai/sint-protocol/actions/runs/51468203132)
-passed the service integration gate on rerun. A live operator deployment from
-the public instructions remains to be recorded.
+passed the service integration gate on rerun. A subsequent
+[local HTTP rehearsal](../reports/gateway-http-restart-2026-12-24.md)
+verified proof recovery and durable revocation across two restarts.
+A released operator deployment from the public instructions remains open.
 
 After a workspace build, run `node apps/sintctl/dist/cli.js certify run --output /tmp/sint-cert.json`.
 The [certification guide](../guides/standalone-certification-tool.md) describes

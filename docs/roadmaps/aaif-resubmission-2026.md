@@ -96,6 +96,9 @@ Current baseline:
   contract
 - `apps/gateway-server/__tests__/production-slice.test.ts` covers the core
   HTTP path
+- The [local production-mode rehearsal](../reports/gateway-http-restart-2026-12-24.md)
+  verified signed HTTP requests, proof recovery and revocation across two
+  cold restarts. Record a released operator deployment to close this gate.
 
 ### Gate 4. Conformance And Certification Tooling
 
