@@ -6,6 +6,14 @@ All 33 persistence cases and 62 gateway cases passed across six files with
 zero skips. The gate writes the case inventory to
 `coverage/integrations/run-*/summary.json`.
 
+## Merged revision
+
+[CI on main](https://github.com/sint-ai/sint-protocol/actions/runs/51537060954)
+repeated the gate at `13e72e34` with Node 22, PostgreSQL 16 and Redis 7.
+The uploaded `service-integration-results-node-22` summary records all six
+files, including the HTTP restart test, with 33 persistence and 62 gateway
+cases passing. Repeat the gate on the release candidate.
+
 ## What the restart test demonstrated
 
 `apps/gateway-server/__tests__/production-http-restart.test.ts` started the
