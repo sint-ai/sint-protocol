@@ -52,7 +52,7 @@ function makeToken(id: string): SintCapabilityToken {
 }
 
 describeWithPg("PgLedgerStore", () => {
-  const database = isolatedPostgres(["001_create_ledger.sql"]);
+  const database = isolatedPostgres(["001_create_ledger.sql", "009_ledger_hash_algorithm.sql"]);
   let store: PgLedgerStore;
 
   beforeEach(() => { store = new PgLedgerStore(database.pool()); });
@@ -119,6 +119,23 @@ describeWithPg("PgLedgerStore", () => {
   });
 
   it("verifyChain passes for empty store", async () => {
+    expect(await store.verifyChain()).toBe(true);
+  });
+
+  it("round-trips hashAlgorithm and leaves legacy NULL rows unset", async () => {
+    const legacy = makeLedgerEvent(0);
+    await store.append(legacy);
+    const storedLegacy = await store.getById(legacy.eventId);
+    expect(storedLegacy?.hashAlgorithm).toBeUndefined();
+
+    const agile = makeLedgerEvent(1, {
+      hashAlgorithm: "sha512",
+      previousHash: legacy.hash,
+      hash: "b".repeat(128),
+    });
+    await store.append(agile);
+    const storedAgile = await store.getById(agile.eventId);
+    expect(storedAgile?.hashAlgorithm).toBe("sha512");
     expect(await store.verifyChain()).toBe(true);
   });
 

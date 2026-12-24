@@ -26,6 +26,7 @@ export async function ensurePgSchema(pool: pg.Pool): Promise<void> {
       payload JSONB NOT NULL DEFAULT '{}'::jsonb,
       previous_hash TEXT NOT NULL,
       hash TEXT NOT NULL,
+      -- NULL = legacy SHA-256. Do not default to 'sha256'.
       hash_algorithm TEXT
     );
   `);

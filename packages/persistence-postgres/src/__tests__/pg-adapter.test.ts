@@ -234,6 +234,7 @@ describe("runMigrations()", () => {
     expect(createStatements.length).toBeGreaterThanOrEqual(3);
 
     expect(createStatements.some((s) => s.includes("sint_ledger_events"))).toBe(true);
+    expect(createStatements.some((s) => s.includes("hash_algorithm"))).toBe(true);
     expect(createStatements.some((s) => s.includes("sint_revocations"))).toBe(true);
     expect(createStatements.some((s) => s.includes("sint_rate_limit_counters"))).toBe(true);
     expect(sqls.some((s) => s.includes("BEFORE UPDATE OR DELETE ON sint_ledger_events"))).toBe(true);
