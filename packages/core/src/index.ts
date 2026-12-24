@@ -18,3 +18,18 @@ export {
   evaluateMissionAuthority,
 } from "./mission-authority.js";
 export type { MissionAttenuationViolation } from "./mission-authority.js";
+export {
+  parseGeoJsonCorridor,
+  resolveCorridorGeometry,
+  isPointInCorridorPolygon,
+  evaluateCorridorOccupancy,
+} from "./spatial-corridor.js";
+export type {
+  CorridorPoint,
+  ResolvedCorridorGeometry,
+  SpatialCorridorError,
+  CorridorOccupant,
+  CorridorOccupancyQuery,
+  CorridorSpacingViolation,
+  CorridorOccupancyReport,
+} from "./spatial-corridor.js";

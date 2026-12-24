@@ -50,6 +50,38 @@ describe("GEOFENCE_TEMPLATES", () => {
     expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(100, 5);
     expect(Math.max(...ys) - Math.min(...ys)).toBeCloseTo(100, 5);
   });
+
+  it("EVACUATION_CORRIDOR_100M is a 100 m × 4 m lane", () => {
+    const { coordinates } = GEOFENCE_TEMPLATES.EVACUATION_CORRIDOR_100M;
+    const xs = coordinates.map(([x]) => x);
+    const ys = coordinates.map(([, y]) => y);
+    expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(100, 5);
+    expect(Math.max(...ys) - Math.min(...ys)).toBeCloseTo(4, 5);
+  });
+
+  it("CASUALTY_PICKUP_ZONE spans 8 m on each axis", () => {
+    const { coordinates } = GEOFENCE_TEMPLATES.CASUALTY_PICKUP_ZONE;
+    const xs = coordinates.map(([x]) => x);
+    const ys = coordinates.map(([, y]) => y);
+    expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(8, 5);
+    expect(Math.max(...ys) - Math.min(...ys)).toBeCloseTo(8, 5);
+  });
+
+  it("STAGING_AREA_50M spans 50 m on each axis", () => {
+    const { coordinates } = GEOFENCE_TEMPLATES.STAGING_AREA_50M;
+    const xs = coordinates.map(([x]) => x);
+    const ys = coordinates.map(([, y]) => y);
+    expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(50, 5);
+    expect(Math.max(...ys) - Math.min(...ys)).toBeCloseTo(50, 5);
+  });
+
+  it("HAZARD_NO_GO_ZONE spans 10 m on each axis", () => {
+    const { coordinates } = GEOFENCE_TEMPLATES.HAZARD_NO_GO_ZONE;
+    const xs = coordinates.map(([x]) => x);
+    const ys = coordinates.map(([, y]) => y);
+    expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(10, 5);
+    expect(Math.max(...ys) - Math.min(...ys)).toBeCloseTo(10, 5);
+  });
 });
 
 describe("physicalConstraintsSchema — new physics fields", () => {

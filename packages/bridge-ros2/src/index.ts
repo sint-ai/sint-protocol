@@ -86,6 +86,23 @@ export {
   odometrySchema,
   vector3Schema,
 } from "./ros2-message-types.js";
+export {
+  quaternionToHeadingDeg,
+  ros2StampToIso8601,
+  parseOdometrySpatialContext,
+  parsePoseStampedSpatialContext,
+  parseTransformSpatialContext,
+  parseTfMessageSpatialContext,
+  extractSpatialContextFromRos2Message,
+  validateRos2SpatialContext,
+  isRos2LocalizationMessageType,
+} from "./ros2-spatial-context.js";
+export type {
+  ROS2SpatialContextError,
+  ROS2SpatialPhysicalContext,
+  ROS2SpatialParseOptions,
+  ROS2Stamp,
+} from "./ros2-spatial-context.js";
 export type {
   Twist,
   Wrench,
