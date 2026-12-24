@@ -12,8 +12,8 @@
     }
   },
   "scripts": {
-    "build": "echo 'no build needed - bridge prototype (runs with tsx)'",
-    "typecheck": "echo 'typecheck skipped - bridge prototype'",
+    "build": "tsc --build",
+    "typecheck": "tsc --noEmit",
     "clean": "rm -rf dist *.tsbuildinfo",
     "test": "vitest run",
     "test:watch": "vitest watch"

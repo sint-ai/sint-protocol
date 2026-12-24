@@ -11,7 +11,9 @@
 export {
   HAInterceptor,
   createHACapabilityToken,
+  type HAGatewayLike,
   type HAInterceptorConfig,
+  type HACapabilityTokenTemplate,
   type MCPToolCall,
   type MCPToolResult,
 } from "./ha-interceptor.js";

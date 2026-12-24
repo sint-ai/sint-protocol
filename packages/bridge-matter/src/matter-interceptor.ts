@@ -8,21 +8,30 @@
  * @module @pshkv/bridge-matter/interceptor
  */
 
-import type { PolicyGateway, PolicyContext } from "@pshkv/gate-policy-gateway";
-import { ApprovalTier } from "@pshkv/core";
+import type { PolicyDecision, SintRequest } from "@pshkv/core";
+import { generateUUIDv7, nowISO8601 } from "@pshkv/gate-capability-tokens";
 import {
   mapMatterToSint,
-  isPhysicalActuatorCluster,
+  MATTER_CLUSTER_TIER_DEFAULTS,
   type MatterAccessContext,
   type MatterClusterId,
   type MatterResourceMapping,
 } from "./cluster-mapper.js";
 
+/** Minimal gateway surface so tests can stub intercept() without constructing PolicyGateway. */
+export interface MatterGatewayLike {
+  intercept(request: SintRequest): Promise<PolicyDecision>;
+}
+
 export interface MatterInterceptorConfig {
   /** SINT Policy Gateway instance */
-  policyGateway: PolicyGateway;
-  /** Agent DID (e.g., 'did:key:z6Mk...') */
-  agentDid: string;
+  policyGateway: MatterGatewayLike;
+  /** Agent Ed25519 public key. `agentDid` is accepted as a compatibility alias. */
+  agentId?: string;
+  /** Agent DID or public key used when `agentId` is omitted. */
+  agentDid?: string;
+  /** Capability token bound to this interceptor. Required for gateway evaluation. */
+  tokenId: string;
   /** Matter fabric ID (network identifier) */
   fabricId: string;
   /** Enable verbose logging for debugging */
@@ -33,6 +42,16 @@ export interface MatterOperationResult {
   success: boolean;
   result?: unknown;
   error?: string;
+  decision?: PolicyDecision;
+}
+
+export interface MatterCapabilityTokenTemplate {
+  readonly subject: string;
+  readonly resource: string;
+  readonly actions: readonly string[];
+  readonly constraints: Record<string, never>;
+  readonly expiresAt: string;
+  readonly issuedAt: string;
 }
 
 /**
@@ -41,61 +60,73 @@ export interface MatterOperationResult {
  * Wraps Matter device interactions and intercepts all commands/attribute writes.
  * Each operation is mapped to a SINT resource + action, checked against Policy
  * Gateway, and either allowed, denied, or escalated for human approval.
- *
- * @example
- * ```ts
- * const interceptor = new MatterInterceptor({
- *   policyGateway,
- *   agentDid: 'did:key:z6Mk...',
- *   fabricId: 'fabric-home-01',
- * });
- *
- * // Intercept a DoorLock unlock command
- * const result = await interceptor.intercept({
- *   fabricId: 'fabric-home-01',
- *   nodeId: 'node-123',
- *   endpointId: 1,
- *   clusterId: MatterClusterId.DoorLock,
- *   commandOrAttribute: 'UnlockDoor',
- *   commandType: 'invoke',
- * });
- * ```
  */
 export class MatterInterceptor {
-  private readonly config: Required<MatterInterceptorConfig>;
-  
+  private readonly config: {
+    readonly policyGateway: MatterGatewayLike;
+    readonly agentId: string;
+    readonly tokenId: string;
+    readonly fabricId: string;
+    readonly debug: boolean;
+  };
+
   constructor(config: MatterInterceptorConfig) {
     this.config = {
       policyGateway: config.policyGateway,
-      agentDid: config.agentDid,
+      agentId: config.agentId ?? config.agentDid ?? "",
+      tokenId: config.tokenId,
       fabricId: config.fabricId,
       debug: config.debug ?? false,
     };
   }
-  
+
   /**
    * Intercept a Matter cluster operation.
    * Routes through Policy Gateway for authorization before execution.
-   *
-   * @param context - Matter access context
-   * @returns Operation execution result or denial explanation
    */
   async intercept(context: MatterAccessContext): Promise<MatterOperationResult> {
     this.log(`Intercepting Matter operation: ${context.commandOrAttribute} on cluster ${context.clusterId}`);
-    
-    // Map to SINT resource
+
+    if (!this.config.agentId || !this.config.tokenId) {
+      return {
+        success: false,
+        error: "Access denied by SINT Policy Gateway: missing agent identity or capability token",
+      };
+    }
+
+    if (!context.fabricId || context.fabricId !== this.config.fabricId) {
+      return {
+        success: false,
+        error: "Matter fabric ID does not match the interceptor fabric",
+      };
+    }
+
+    if (!context.nodeId || !context.commandOrAttribute) {
+      return {
+        success: false,
+        error: "Matter operation is missing node ID or command/attribute",
+      };
+    }
+
+    if (MATTER_CLUSTER_TIER_DEFAULTS[context.clusterId] === undefined) {
+      return {
+        success: false,
+        error: `Unrecognized Matter cluster: ${String(context.clusterId)}`,
+      };
+    }
+
     const mapping = mapMatterToSint(context);
-    
+
     this.log(`Mapped to SINT resource: ${mapping.resource}, action: ${mapping.action}, tier: ${mapping.tier}`);
-    
-    // Create Policy Gateway context
-    const policyContext: PolicyContext = {
-      agentDid: this.config.agentDid,
+
+    const request: SintRequest = {
+      requestId: generateUUIDv7(),
+      timestamp: nowISO8601(),
+      agentId: this.config.agentId,
+      tokenId: this.config.tokenId,
       resource: mapping.resource,
       action: mapping.action,
-      tier: mapping.tier,
-      timestamp: new Date(),
-      metadata: {
+      params: {
         matterFabricId: context.fabricId,
         matterNodeId: context.nodeId,
         matterEndpointId: context.endpointId,
@@ -105,78 +136,71 @@ export class MatterInterceptor {
         isPhysicalActuator: mapping.isPhysicalActuator,
         commandArgs: context.commandArgs,
       },
+      executionContext: {
+        bridgeId: "matter",
+        bridgeProtocol: "matter-1.3",
+      },
     };
-    
-    // Route through Policy Gateway
-    const decision = await this.config.policyGateway.evaluatePolicy(policyContext);
-    
-    this.log(`Policy decision: ${decision.decision}`);
-    
-    // Handle decision
-    switch (decision.decision) {
+
+    const decision = await this.config.policyGateway.intercept(request);
+
+    this.log(`Policy decision: ${decision.action}`);
+
+    switch (decision.action) {
       case "allow":
-        // Proceed with Matter operation (delegate to actual Matter controller)
-        return await this.executeMatterOperation(context, mapping);
-      
+      case "transform":
+        return await this.executeMatterOperation(context, mapping, decision);
+
       case "deny":
         return {
           success: false,
-          error: `Access denied by SINT Policy Gateway: ${decision.reason ?? "Insufficient permissions"}`,
+          decision,
+          error: `Access denied by SINT Policy Gateway: ${decision.denial?.reason ?? "Insufficient permissions"}`,
         };
-      
+
       case "escalate":
         return {
           success: false,
-          error: `Human approval required (${mapping.tier}): ${decision.reason ?? "Action requires explicit authorization"}`,
+          decision,
+          error: `Human approval required (${mapping.tier}): ${decision.escalation?.reason ?? "Action requires explicit authorization"}`,
         };
-      
+
       default:
         return {
           success: false,
-          error: `Unknown policy decision: ${decision.decision}`,
+          decision,
+          error: `Unknown policy decision: ${String(decision.action)}`,
         };
     }
   }
-  
+
   /**
    * Execute the actual Matter cluster operation.
    * This is called AFTER Policy Gateway approval.
    *
    * In production, this would delegate to the Matter.js controller.
    * For now, returns a placeholder success response.
-   *
-   * @param context - Original Matter access context
-   * @param mapping - SINT resource mapping
-   * @returns Operation execution result
    */
   private async executeMatterOperation(
     context: MatterAccessContext,
-    mapping: MatterResourceMapping
+    mapping: MatterResourceMapping,
+    decision: PolicyDecision,
   ): Promise<MatterOperationResult> {
     this.log(`Executing Matter operation: ${mapping.action} on ${mapping.resource}`);
-    
-    // TODO: Delegate to Matter.js controller
-    // Example:
-    // const controller = await MatterController.connect(context.fabricId);
-    // const node = await controller.getNode(context.nodeId);
-    // const endpoint = await node.getEndpoint(context.endpointId);
-    // const cluster = await endpoint.getCluster(context.clusterId);
-    // const result = await cluster.invoke(context.commandOrAttribute, context.commandArgs);
-    
-    // For Phase 2, return success placeholder
+
     return {
       success: true,
+      decision,
       result: {
         message: `Matter operation executed: ${mapping.action} on ${mapping.context.clusterName}`,
+        clusterId: context.clusterId,
+        commandOrAttribute: context.commandOrAttribute,
         tier: mapping.tier,
         approved: true,
       },
     };
   }
-  
-  /**
-   * Log debug message if debug mode enabled.
-   */
+
   private log(message: string): void {
     if (this.config.debug) {
       console.log(`[MatterInterceptor] ${message}`);
@@ -185,17 +209,9 @@ export class MatterInterceptor {
 }
 
 /**
- * Create a capability token for a Matter cluster operation.
- * Used when pre-authorizing common actions (e.g., "lights on/off anytime").
- *
- * @param agentDid - Agent DID requesting access
- * @param fabricId - Matter fabric ID
- * @param nodeId - Matter node ID
- * @param endpointId - Matter endpoint ID
- * @param clusterId - Matter cluster ID
- * @param commandOrAttribute - Command or attribute name
- * @param validUntil - Token expiration (default: 30 days)
- * @returns Partial capability token for Policy Gateway
+ * Create a capability-token template for a Matter cluster operation.
+ * The returned object is not a signed token; callers must issue it through
+ * `@pshkv/gate-capability-tokens`.
  */
 export function createMatterCapabilityToken(
   agentDid: string,
@@ -204,8 +220,8 @@ export function createMatterCapabilityToken(
   endpointId: number,
   clusterId: MatterClusterId,
   commandOrAttribute: string,
-  validUntil?: Date
-) {
+  validUntil?: Date,
+): MatterCapabilityTokenTemplate {
   const mapping = mapMatterToSint({
     fabricId,
     nodeId,
@@ -214,15 +230,18 @@ export function createMatterCapabilityToken(
     commandOrAttribute,
     commandType: "invoke",
   });
-  
-  const expiresAt = validUntil ?? new Date(Date.now() + 30 * 24 * 60 * 60 * 1000); // 30 days
-  
+
+  const issuedAt = nowISO8601();
+  const expiresAt = validUntil
+    ? validUntil.toISOString().replace(/\.(\d{3})Z$/, ".$1000Z")
+    : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().replace(/\.(\d{3})Z$/, ".$1000Z");
+
   return {
     subject: agentDid,
     resource: mapping.resource,
     actions: [mapping.action],
-    tier: mapping.tier,
-    issuedAt: new Date(),
+    constraints: {},
+    issuedAt,
     expiresAt,
   };
 }

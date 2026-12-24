@@ -10,7 +10,9 @@
 export {
   MatterInterceptor,
   createMatterCapabilityToken,
+  type MatterGatewayLike,
   type MatterInterceptorConfig,
+  type MatterCapabilityTokenTemplate,
   type MatterOperationResult,
 } from "./matter-interceptor.js";
 
