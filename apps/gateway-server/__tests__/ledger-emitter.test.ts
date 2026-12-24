@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createContext, createPersistentContext } from "../src/server.js";
+import { createApp, createContext, createPersistentContext } from "../src/server.js";
 import { generateKeypair, generateUUIDv7, issueCapabilityToken } from "@pshkv/gate-capability-tokens";
 import { LedgerWriter } from "@pshkv/gate-evidence-ledger";
 import { createPersistedLedgerEmitter, restorePersistedLedger } from "../src/ledger-emitter.js";
@@ -47,7 +47,7 @@ describe("primary ledger acknowledgement", () => {
     const persisted: bigint[] = [];
     const ledger = new LedgerWriter();
     const emit = createPersistedLedgerEmitter(ledger, { append: async (entry: any) => { persisted.push(entry.sequenceNumber); } } as LedgerStore);
-    expect(await Promise.all([emit(event), emit(event)])).toEqual([{ ok: true, value: undefined }, { ok: true, value: undefined }]);
+    expect(await Promise.all([emit(event), emit(event)])).toMatchObject([{ ok: true, value: { sequenceNumber: 1n } }, { ok: true, value: { sequenceNumber: 2n } }]);
     expect(persisted).toEqual([1n, 2n]);
   });
 });
@@ -85,5 +85,46 @@ describe("persisted ledger recovery", () => {
     expect(decision.action).toBe("deny");
     expect(decision.transformations?.additionalAuditFields?.["auditStatus"]).toBe("unavailable");
     expect(append).not.toHaveBeenCalled();
+  });
+});
+
+describe("HTTP audit acknowledgements", () => {
+  it("withholds a signed proof until PostgreSQL acknowledges the target", async () => {
+    const ctx = createContext();
+    const app = createApp({ ...ctx, backend: { store: "postgres", cache: "memory" } });
+    const pending = ctx.ledger.append({ ...event, eventType: "policy.evaluated" });
+    const path = `/v1/ledger/${pending.eventId}/proof`;
+    expect((await app.request(path)).status).toBe(503);
+    await ctx.ledgerStore.append(pending);
+    expect((await app.request(path)).status).toBe(200);
+  });
+
+  it("withholds success and drops readiness when a route append fails", async () => {
+    const ctx = await createPersistentContext(config);
+    const app = createApp(ctx);
+    const append = vi.spyOn(ctx.ledgerStore, "append").mockRejectedValueOnce(new Error("offline"));
+    const revoke = () => app.request("/v1/tokens/revoke", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ tokenId: generateUUIDv7(), reason: "test", revokedBy: "operator" }),
+    });
+    expect((await revoke()).status).toBe(503);
+    expect((await app.request("/v1/ready")).status).toBe(503);
+    expect((await revoke()).status).toBe(503);
+    expect(append).toHaveBeenCalledOnce();
+  });
+
+  it("records revocation even if the revocation bus is unavailable", async () => {
+    const ctx = createContext();
+    vi.spyOn(ctx.revocationBus, "publish").mockRejectedValueOnce(new Error("offline"));
+    const tokenId = generateUUIDv7();
+    const response = await createApp(ctx).request("/v1/tokens/revoke", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ tokenId, reason: "test", revokedBy: "operator" }),
+    });
+    expect(response.status).toBe(503);
+    expect(ctx.revocationStore.checkRevocation(tokenId).ok).toBe(false);
+    expect(await ctx.ledgerStore.getHead()).toMatchObject({ tokenId, eventType: "agent.capability.revoked" });
   });
 });

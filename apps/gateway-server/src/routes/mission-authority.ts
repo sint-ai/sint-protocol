@@ -97,17 +97,6 @@ async function inspectMissionAuthorityChain(
   return { valid: false, invalidReason: "Mission authority chain exceeds its declared depth" };
 }
 
-function appendEvent(
-  ctx: ServerContext,
-  event: Parameters<ServerContext["ledger"]["append"]>[0],
-): ReturnType<ServerContext["ledger"]["append"]> {
-  const written = ctx.ledger.append(event);
-  ctx.ledgerStore.append(written).catch((error) => {
-    console.error("[SINT] Failed to persist mission authority event:", error);
-  });
-  return written;
-}
-
 async function findExecutableGateEvent(
   ctx: ServerContext,
   actionRef: string,
@@ -212,7 +201,7 @@ export function missionAuthorityRoutes(ctx: ServerContext): Hono {
       }, 409);
     }
 
-    appendEvent(ctx, {
+    const registered = await ctx.appendEvent({
       eventType: "mission.manifest.registered",
       agentId: manifest.issuer,
       payload: {
@@ -223,6 +212,7 @@ export function missionAuthorityRoutes(ctx: ServerContext): Hono {
         policyHash: manifest.policyHash,
       },
     });
+    if (!registered.ok) return c.json({ error: "AUDIT_UNAVAILABLE" }, 503);
 
     return c.json({ manifest, revoked: false }, 201);
   });
@@ -282,11 +272,12 @@ export function missionAuthorityRoutes(ctx: ServerContext): Hono {
       return c.json({ error: "Manifest already revoked", manifestId }, 409);
     }
 
-    appendEvent(ctx, {
+    const recorded = await ctx.appendEvent({
       eventType: "mission.manifest.revoked",
       agentId: manifest.issuer,
       payload: { ...revocation },
     });
+    if (!recorded.ok) return c.json({ error: "AUDIT_UNAVAILABLE" }, 503);
     return c.json({ status: "revoked", revocation });
   });
 
@@ -386,7 +377,7 @@ export function missionAuthorityRoutes(ctx: ServerContext): Hono {
       }
     }
 
-    const receipt = appendEvent(ctx, {
+    const receipt = await ctx.appendEvent({
       eventType: "mission.authority.evaluated",
       agentId: parsed.data.request.agentId,
       tokenId: parsed.data.request.tokenId,
@@ -407,12 +398,13 @@ export function missionAuthorityRoutes(ctx: ServerContext): Hono {
         },
       },
     });
+    if (!receipt.ok) return c.json({ error: "AUDIT_UNAVAILABLE" }, 503);
 
     return c.json({
       authorityDecision,
       policyDecision,
       executable,
-      gateReceiptEventId: receipt.eventId,
+      gateReceiptEventId: receipt.value.eventId,
       authorityChain,
       authorityHead: authorityHead && {
         manifestId: authorityHead.manifestId,
@@ -477,7 +469,7 @@ export function missionAuthorityRoutes(ctx: ServerContext): Hono {
       }, 409);
     }
 
-    const completionEvent = appendEvent(ctx, {
+    const completionEvent = await ctx.appendEvent({
       eventType: report.outcome === "completed"
         ? "action.completed"
         : report.outcome === "failed"
@@ -494,12 +486,13 @@ export function missionAuthorityRoutes(ctx: ServerContext): Hono {
         platformSignature: report.signature,
       },
     });
+    if (!completionEvent.ok) return c.json({ error: "AUDIT_UNAVAILABLE" }, 503);
 
     return c.json({
       status: "finalized",
       outcome: report,
       gateReceiptEventId: gateEvent.eventId,
-      completionReceiptEventId: completionEvent.eventId,
+      completionReceiptEventId: completionEvent.value.eventId,
     }, 201);
   });
 

@@ -29,7 +29,7 @@ contract, and an operator-facing failure path.
 
 | Workstream | Current evidence-backed state | Remaining exit criteria | Priority |
 | --- | --- | --- | --- |
-| Core production slice | Build, token, policy, persistence, ledger, gateway, production docs, and readiness work exist. The schema migration and rollback rehearsal is recorded in `packages/persistence/__tests__/schema-migration-rollback-rehearsal.test.ts`. | Fresh CI on `main`, repeatable E2E release run, named supported topology. | P0 |
+| Core production slice | Build, token, policy, persistence, ledger, gateway, production docs, and readiness work exist. The schema migration and rollback rehearsal is recorded in `packages/persistence/__tests__/schema-migration-rollback-rehearsal.test.ts`. | The [single-writer restart rehearsal](../reports/gateway-http-restart-2026-12-24.md) passed locally. Repeat on `main` and the release candidate. | P0 |
 | Release / supply-chain evidence | Release and dependency-review artifacts exist. | Resolve active dependency findings, maintain clean release evidence, publish only verified claims. | P0 |
 | Factory Action Pack | Sprint 1 is shipped; simulation-first work and industrial pack have substantial shipped artifacts. | Run the end-to-end demo against a supported simulator and document the exact supported adapter matrix. | P1 |
 | VLA / Axonnic data governance | Token-bound lineage, digest-only provenance events and E2E conformance implement the reviewed VLA/OpenPI foundation. Unsupported signed enforcement contracts deny explicitly. | Guarded pilot, production model/transport integration and metrics dashboard. | P1 |
@@ -38,13 +38,14 @@ contract, and an operator-facing failure path.
 | Post-quantum agility | Token metadata and fail-closed handling are implemented. | PQ verifier, hybrid issuance, ledger hash migration, transport hardening. | P2 |
 | Consumer / health / Matter | Code exists but older phase reports conflict and some packages declare prototype build/typecheck behavior. | Reconcile status by passing typed build/tests; no production claim until the prototype exemptions are removed. | P3 |
 | HRI, edge/nano, smart-city, roadway, graph coordination | Valuable proposed tracks, not release-gated work. | A funded or partnered use case plus a scoped design and conformance plan. | Deferred |
-| AAIF / external validation | Evidence plan, contributor workflows, the OpenSSF profile, and the `v0.3.0-rc1` release gate exist. | Named independent adopters, a 90-day independent maintainer, a recorded live gateway run, and a filled stage proposal. | Ongoing, external |
+| AAIF / external validation | Evidence plan, contributor workflows, the OpenSSF profile, and the `v0.3.0-rc1` release gate exist. | Named independent adopters, a 90-day independent maintainer, and a released gateway running from public instructions. | Ongoing, external |
 
 ## Executable sequence
 
 ### Release 0.1 — prove the supported core
 
 - Run clean install/build/typecheck/test/docs validation and record the output.
+- Repeat the [gateway-postgres-redis verification](../guides/production-slice-verification.md#verify-the-persistent-gateway) in CI for the release revision. The local rehearsal passed through two cold restarts.
 - Keep only the gateway/interceptor + Postgres/ledger path in the supported
   deployment statement.
 - Eliminate prototype exemptions from any package claimed in that release.
@@ -149,7 +150,7 @@ These stay open:
 
 - two or more named independent production adopters
 - one independent maintainer with 90 or more days of sustained merges
-- a reference gateway that is built, released, and running from the public docs (a live run is not recorded)
+- a reference gateway that is built, released, and running from the public docs (the local HTTP rehearsal covers the build and restart path)
 
 ### Later repo slices, one behavior each
 

@@ -12,7 +12,7 @@ focuses on the core path needed to make one deployment claim repeatable:
 6. Return a chain-of-custody proof for the decision event.
 7. Revoke the token and verify the same request fails closed.
 
-The executable guard for this path is
+The in-memory guard for this path is
 `apps/gateway-server/__tests__/production-slice.test.ts`.
 
 ## Local Verification
@@ -69,9 +69,28 @@ The current production slice covers:
 - `packages/evidence-ledger`
 - `packages/persistence`
 
-The test uses in-memory stores, but it asserts only the shared persistence
-interfaces: token lookup, ledger event query, and ledger chain verification.
-PostgreSQL adapters must preserve the same behavior for production deployments.
+## Verify the persistent gateway
+
+Use disposable PostgreSQL and Redis services. Export `DATABASE_URL` for a
+database where the test role can create schemas and `REDIS_URL` for a Redis
+instance with cache and pub/sub access. Run from the repository root.
+
+```bash
+pnpm install --frozen-lockfile
+pnpm run build
+pnpm run test:integration
+```
+
+The integration gate requires both URLs and fails on skipped cases. Check
+the latest `coverage/integrations/run-*/summary.json` for success in both
+suites and the presence of `production-http-restart.test.ts`. The test runs
+the compiled production HTTP app on loopback with temporary signing keys.
+It issues a token, signs a read request, checks PostgreSQL evidence, verifies
+a proof after a cold restart, revokes the token and checks denial after a
+second restart with stale Redis data. No tool is dispatched.
+
+See the [rehearsal results](../reports/gateway-http-restart-2026-12-24.md)
+and [operator recovery guidance](./gateway-production-hardening.md#ledger-recovery).
 
 ## Out Of Scope
 
