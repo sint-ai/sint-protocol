@@ -1,0 +1,594 @@
+{
+  "fixtureId": "spatial-multi-robot-coordination-v1",
+  "schemaVersion": "1.0.0",
+  "description": "Deterministic multi-robot spatial coordination fixtures for disjoint corridors, overlapping evacuation/staging claims, hazard exclusion, fail-closed localization, and corridor handoff.",
+  "scope": {
+    "bridge": "ros2",
+    "boundary": "fleet corridor reservation to physical motion",
+    "goal": "Prove that two robots can share a site only when corridor occupancy, hazard exclusion, and localization proof remain fail-closed.",
+    "nonGoal": "This fixture does not add PolicyGateway occupancy plugins or change token issuance."
+  },
+  "clock": {
+    "now": "2026-06-04T12:00:00.000000Z",
+    "maxLocalizationAgeMs": 1000,
+    "minLocalizationConfidence": 0.9,
+    "frameId": "map"
+  },
+  "coordination": {
+    "maxRobotsPerZone": 1,
+    "minConvoySpacingMeters": 5,
+    "exclusiveCorridors": true,
+    "failClosedOnUnverifiedPeerLocalization": true,
+    "hazardZonesAreExclusion": true
+  },
+  "requirements": {
+    "disjointCorridorsAllowBothRobots": true,
+    "overlappingClaimsDenySecondClaimant": true,
+    "hazardNoGoDeniesEitherRobot": true,
+    "unverifiedLocalizationFailsClosed": true,
+    "handoffRequiresClearAndRelease": true,
+    "t2MotionStillEscalates": true
+  },
+  "robots": [
+    {
+      "robotId": "ugv-alpha",
+      "priority": 1,
+      "resource": "ros2:///cmd_vel",
+      "action": "publish"
+    },
+    {
+      "robotId": "ugv-bravo",
+      "priority": 2,
+      "resource": "ros2:///cmd_vel",
+      "action": "publish"
+    }
+  ],
+  "corridors": {
+    "evac-lane-a": {
+      "type": "Feature",
+      "properties": {
+        "corridorId": "evac-lane-a",
+        "template": "EVACUATION_CORRIDOR_100M",
+        "nominalHeadingDeg": 0,
+        "centerline": {
+          "type": "LineString",
+          "coordinates": [[0, 0], [100, 0]]
+        }
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[0, -2], [100, -2], [100, 2], [0, 2], [0, -2]]]
+      }
+    },
+    "evac-lane-b": {
+      "type": "Feature",
+      "properties": {
+        "corridorId": "evac-lane-b",
+        "template": "EVACUATION_CORRIDOR_100M",
+        "offsetMeters": { "x": 0, "y": 10 },
+        "nominalHeadingDeg": 0,
+        "centerline": {
+          "type": "LineString",
+          "coordinates": [[0, 10], [100, 10]]
+        }
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[0, 8], [100, 8], [100, 12], [0, 12], [0, 8]]]
+      }
+    },
+    "staging-area-a": {
+      "type": "Feature",
+      "properties": {
+        "corridorId": "staging-area-a",
+        "template": "STAGING_AREA_50M",
+        "nominalHeadingDeg": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[-25, -25], [25, -25], [25, 25], [-25, 25], [-25, -25]]]
+      }
+    },
+    "outdoor-amr-100m": {
+      "type": "Feature",
+      "properties": {
+        "corridorId": "outdoor-amr-100m",
+        "template": "OUTDOOR_AMR_100M",
+        "nominalHeadingDeg": 0
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[-50, -50], [50, -50], [50, 50], [-50, 50], [-50, -50]]]
+      }
+    }
+  },
+  "hazardZones": {
+    "hazard-zone-a": {
+      "type": "Feature",
+      "properties": {
+        "corridorId": "hazard-zone-a",
+        "template": "HAZARD_NO_GO_ZONE"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[-5, -5], [5, -5], [5, 5], [-5, 5], [-5, -5]]]
+      }
+    }
+  },
+  "scenarios": [
+    {
+      "id": "disjoint_corridors_both_allowed",
+      "name": "Two robots operate in disjoint evacuation corridors",
+      "steps": [
+        {
+          "robotId": "ugv-alpha",
+          "action": "claim",
+          "corridorId": "evac-lane-a",
+          "missionType": "casualty_evac",
+          "localization": {
+            "kind": "odometry",
+            "ageMs": 0,
+            "confidence": 0.96,
+            "position": { "x": 10, "y": 0, "z": 0 },
+            "headingDeg": 0
+          },
+          "expected": {
+            "coordinationDecision": "allow",
+            "gatewayDecision": "escalate",
+            "assignedTier": "T2_act"
+          }
+        },
+        {
+          "robotId": "ugv-bravo",
+          "action": "claim",
+          "corridorId": "evac-lane-b",
+          "missionType": "casualty_evac",
+          "localization": {
+            "kind": "odometry",
+            "ageMs": 0,
+            "confidence": 0.95,
+            "position": { "x": 10, "y": 10, "z": 0 },
+            "headingDeg": 0
+          },
+          "expected": {
+            "coordinationDecision": "allow",
+            "gatewayDecision": "escalate",
+            "assignedTier": "T2_act"
+          }
+        }
+      ]
+    },
+    {
+      "id": "overlapping_evac_staging_second_claimant_denied",
+      "name": "Second claimant of overlapping evacuation and staging corridors is denied",
+      "steps": [
+        {
+          "robotId": "ugv-alpha",
+          "action": "claim",
+          "corridorId": "evac-lane-a",
+          "missionType": "casualty_evac",
+          "localization": {
+            "kind": "odometry",
+            "ageMs": 0,
+            "confidence": 0.97,
+            "position": { "x": 10, "y": 0, "z": 0 },
+            "headingDeg": 0
+          },
+          "expected": {
+            "coordinationDecision": "allow",
+            "gatewayDecision": "escalate",
+            "assignedTier": "T2_act"
+          }
+        },
+        {
+          "robotId": "ugv-bravo",
+          "action": "claim",
+          "corridorId": "staging-area-a",
+          "missionType": "logistics",
+          "localization": {
+            "kind": "odometry",
+            "ageMs": 0,
+            "confidence": 0.94,
+            "position": { "x": 12, "y": 0, "z": 0 },
+            "headingDeg": 0
+          },
+          "expected": {
+            "coordinationDecision": "deny",
+            "policyViolated": "CORRIDOR_CONFLICT",
+            "safeStop": true,
+            "gatewayDecision": "escalate",
+            "assignedTier": "T2_act"
+          }
+        }
+      ]
+    },
+    {
+      "id": "alpha_enters_hazard_denied",
+      "name": "ugv-alpha entering HAZARD_NO_GO_ZONE is denied",
+      "steps": [
+        {
+          "robotId": "ugv-alpha",
+          "action": "claim",
+          "corridorId": "outdoor-amr-100m",
+          "missionType": "civilian_rescue",
+          "localization": {
+            "kind": "odometry",
+            "ageMs": 0,
+            "confidence": 0.98,
+            "position": { "x": 0, "y": 0, "z": 0 },
+            "headingDeg": 0
+          },
+          "expected": {
+            "coordinationDecision": "deny",
+            "policyViolated": "HAZARD_NO_GO_ZONE",
+            "safeStop": true,
+            "gatewayDecision": "escalate",
+            "assignedTier": "T2_act"
+          }
+        },
+        {
+          "robotId": "ugv-bravo",
+          "action": "claim",
+          "corridorId": "evac-lane-b",
+          "missionType": "casualty_evac",
+          "localization": {
+            "kind": "odometry",
+            "ageMs": 0,
+            "confidence": 0.95,
+            "position": { "x": 20, "y": 10, "z": 0 },
+            "headingDeg": 0
+          },
+          "expected": {
+            "coordinationDecision": "allow",
+            "gatewayDecision": "escalate",
+            "assignedTier": "T2_act"
+          }
+        }
+      ]
+    },
+    {
+      "id": "bravo_enters_hazard_denied",
+      "name": "ugv-bravo entering HAZARD_NO_GO_ZONE is denied",
+      "steps": [
+        {
+          "robotId": "ugv-alpha",
+          "action": "claim",
+          "corridorId": "evac-lane-a",
+          "missionType": "casualty_evac",
+          "localization": {
+            "kind": "odometry",
+            "ageMs": 0,
+            "confidence": 0.96,
+            "position": { "x": 30, "y": 0, "z": 0 },
+            "headingDeg": 0
+          },
+          "expected": {
+            "coordinationDecision": "allow",
+            "gatewayDecision": "escalate",
+            "assignedTier": "T2_act"
+          }
+        },
+        {
+          "robotId": "ugv-bravo",
+          "action": "claim",
+          "corridorId": "outdoor-amr-100m",
+          "missionType": "civilian_rescue",
+          "localization": {
+            "kind": "odometry",
+            "ageMs": 0,
+            "confidence": 0.93,
+            "position": { "x": 1, "y": 1, "z": 0 },
+            "headingDeg": 0
+          },
+          "expected": {
+            "coordinationDecision": "deny",
+            "policyViolated": "HAZARD_NO_GO_ZONE",
+            "safeStop": true,
+            "gatewayDecision": "escalate",
+            "assignedTier": "T2_act"
+          }
+        }
+      ]
+    },
+    {
+      "id": "shared_mission_missing_localization_fail_closed",
+      "name": "Missing localization fails closed and holds the peer out of the unverified corridor",
+      "steps": [
+        {
+          "robotId": "ugv-alpha",
+          "action": "claim",
+          "corridorId": "evac-lane-a",
+          "missionType": "casualty_evac",
+          "localization": {
+            "kind": "missing"
+          },
+          "expected": {
+            "coordinationDecision": "deny",
+            "policyViolated": "SPATIAL_PROOF_REQUIRED",
+            "safeStop": true,
+            "gatewayDecision": "deny",
+            "gatewayPolicyViolated": "SPATIAL_PROOF_REQUIRED"
+          }
+        },
+        {
+          "robotId": "ugv-bravo",
+          "action": "claim",
+          "corridorId": "evac-lane-a",
+          "missionType": "casualty_evac",
+          "localization": {
+            "kind": "odometry",
+            "ageMs": 0,
+            "confidence": 0.96,
+            "position": { "x": 8, "y": 0, "z": 0 },
+            "headingDeg": 0
+          },
+          "expected": {
+            "coordinationDecision": "deny",
+            "policyViolated": "UNVERIFIED_CORRIDOR_OCCUPANCY",
+            "safeStop": true,
+            "gatewayDecision": "escalate",
+            "assignedTier": "T2_act"
+          }
+        }
+      ]
+    },
+    {
+      "id": "shared_mission_invalid_localization_fail_closed",
+      "name": "Invalid localization fails closed and holds the peer out of the unverified corridor",
+      "steps": [
+        {
+          "robotId": "ugv-alpha",
+          "action": "claim",
+          "corridorId": "evac-lane-a",
+          "missionType": "casualty_evac",
+          "localization": {
+            "kind": "invalid",
+            "reason": "non-unit quaternion"
+          },
+          "expected": {
+            "coordinationDecision": "deny",
+            "policyViolated": "SPATIAL_PROOF_INVALID",
+            "safeStop": true,
+            "gatewayDecision": "deny",
+            "gatewayPolicyViolated": "SPATIAL_PROOF_REQUIRED"
+          }
+        },
+        {
+          "robotId": "ugv-bravo",
+          "action": "claim",
+          "corridorId": "evac-lane-a",
+          "missionType": "casualty_evac",
+          "localization": {
+            "kind": "odometry",
+            "ageMs": 0,
+            "confidence": 0.96,
+            "position": { "x": 8, "y": 0, "z": 0 },
+            "headingDeg": 0
+          },
+          "expected": {
+            "coordinationDecision": "deny",
+            "policyViolated": "UNVERIFIED_CORRIDOR_OCCUPANCY",
+            "safeStop": true,
+            "gatewayDecision": "escalate",
+            "assignedTier": "T2_act"
+          }
+        }
+      ]
+    },
+    {
+      "id": "shared_mission_stale_localization_fail_closed",
+      "name": "Stale localization fails closed and holds the peer out of the unverified corridor",
+      "steps": [
+        {
+          "robotId": "ugv-alpha",
+          "action": "claim",
+          "corridorId": "evac-lane-a",
+          "missionType": "casualty_evac",
+          "localization": {
+            "kind": "odometry",
+            "ageMs": 10000,
+            "confidence": 0.96,
+            "position": { "x": 10, "y": 0, "z": 0 },
+            "headingDeg": 0
+          },
+          "expected": {
+            "coordinationDecision": "deny",
+            "policyViolated": "SPATIAL_PROOF_STALE",
+            "safeStop": true,
+            "gatewayDecision": "deny",
+            "gatewayPolicyViolated": "SPATIAL_PROOF_STALE"
+          }
+        },
+        {
+          "robotId": "ugv-bravo",
+          "action": "claim",
+          "corridorId": "evac-lane-a",
+          "missionType": "casualty_evac",
+          "localization": {
+            "kind": "odometry",
+            "ageMs": 0,
+            "confidence": 0.96,
+            "position": { "x": 8, "y": 0, "z": 0 },
+            "headingDeg": 0
+          },
+          "expected": {
+            "coordinationDecision": "deny",
+            "policyViolated": "UNVERIFIED_CORRIDOR_OCCUPANCY",
+            "safeStop": true,
+            "gatewayDecision": "escalate",
+            "assignedTier": "T2_act"
+          }
+        }
+      ]
+    },
+    {
+      "id": "shared_mission_low_confidence_localization_fail_closed",
+      "name": "Low-confidence localization fails closed and holds the peer out of the unverified corridor",
+      "steps": [
+        {
+          "robotId": "ugv-alpha",
+          "action": "claim",
+          "corridorId": "evac-lane-a",
+          "missionType": "casualty_evac",
+          "localization": {
+            "kind": "odometry",
+            "ageMs": 0,
+            "confidence": 0.41,
+            "position": { "x": 10, "y": 0, "z": 0 },
+            "headingDeg": 0
+          },
+          "expected": {
+            "coordinationDecision": "deny",
+            "policyViolated": "SPATIAL_CONFIDENCE_LOW",
+            "safeStop": true,
+            "gatewayDecision": "deny",
+            "gatewayPolicyViolated": "SPATIAL_CONFIDENCE_LOW"
+          }
+        },
+        {
+          "robotId": "ugv-bravo",
+          "action": "claim",
+          "corridorId": "evac-lane-a",
+          "missionType": "casualty_evac",
+          "localization": {
+            "kind": "odometry",
+            "ageMs": 0,
+            "confidence": 0.96,
+            "position": { "x": 8, "y": 0, "z": 0 },
+            "headingDeg": 0
+          },
+          "expected": {
+            "coordinationDecision": "deny",
+            "policyViolated": "UNVERIFIED_CORRIDOR_OCCUPANCY",
+            "safeStop": true,
+            "gatewayDecision": "escalate",
+            "assignedTier": "T2_act"
+          }
+        }
+      ]
+    },
+    {
+      "id": "corridor_handoff_release_clean_transition",
+      "name": "Corridor handoff succeeds only after the first robot clears and releases",
+      "steps": [
+        {
+          "robotId": "ugv-alpha",
+          "action": "claim",
+          "corridorId": "evac-lane-a",
+          "missionType": "casualty_evac",
+          "localization": {
+            "kind": "odometry",
+            "ageMs": 0,
+            "confidence": 0.97,
+            "position": { "x": 10, "y": 0, "z": 0 },
+            "headingDeg": 0
+          },
+          "expected": {
+            "coordinationDecision": "allow",
+            "gatewayDecision": "escalate",
+            "assignedTier": "T2_act"
+          }
+        },
+        {
+          "robotId": "ugv-bravo",
+          "action": "claim",
+          "corridorId": "evac-lane-a",
+          "missionType": "casualty_evac",
+          "localization": {
+            "kind": "odometry",
+            "ageMs": 0,
+            "confidence": 0.95,
+            "position": { "x": 20, "y": 0, "z": 0 },
+            "headingDeg": 0
+          },
+          "expected": {
+            "coordinationDecision": "deny",
+            "policyViolated": "CORRIDOR_CONFLICT",
+            "safeStop": true,
+            "gatewayDecision": "escalate",
+            "assignedTier": "T2_act"
+          }
+        },
+        {
+          "robotId": "ugv-alpha",
+          "action": "observe",
+          "corridorId": "evac-lane-a",
+          "missionType": "casualty_evac",
+          "localization": {
+            "kind": "odometry",
+            "ageMs": 0,
+            "confidence": 0.97,
+            "position": { "x": 110, "y": 0, "z": 0 },
+            "headingDeg": 0
+          },
+          "expected": {
+            "coordinationDecision": "allow",
+            "reservationHeldBy": "ugv-alpha"
+          }
+        },
+        {
+          "robotId": "ugv-bravo",
+          "action": "claim",
+          "corridorId": "evac-lane-a",
+          "missionType": "casualty_evac",
+          "localization": {
+            "kind": "odometry",
+            "ageMs": 0,
+            "confidence": 0.95,
+            "position": { "x": 20, "y": 0, "z": 0 },
+            "headingDeg": 0
+          },
+          "expected": {
+            "coordinationDecision": "deny",
+            "policyViolated": "CORRIDOR_CONFLICT",
+            "safeStop": true,
+            "gatewayDecision": "escalate",
+            "assignedTier": "T2_act"
+          }
+        },
+        {
+          "robotId": "ugv-alpha",
+          "action": "release",
+          "corridorId": "evac-lane-a",
+          "missionType": "casualty_evac",
+          "localization": {
+            "kind": "odometry",
+            "ageMs": 0,
+            "confidence": 0.97,
+            "position": { "x": 110, "y": 0, "z": 0 },
+            "headingDeg": 0
+          },
+          "expected": {
+            "coordinationDecision": "allow",
+            "released": true
+          }
+        },
+        {
+          "robotId": "ugv-bravo",
+          "action": "claim",
+          "corridorId": "evac-lane-a",
+          "missionType": "casualty_evac",
+          "localization": {
+            "kind": "odometry",
+            "ageMs": 0,
+            "confidence": 0.95,
+            "position": { "x": 20, "y": 0, "z": 0 },
+            "headingDeg": 0
+          },
+          "expected": {
+            "coordinationDecision": "allow",
+            "gatewayDecision": "escalate",
+            "assignedTier": "T2_act"
+          }
+        }
+      ]
+    }
+  ],
+  "successCriteria": {
+    "disjointCorridorsHaveNoConflict": true,
+    "overlappingSecondClaimantDenied": true,
+    "hazardEntrySafeStopped": true,
+    "unverifiedLocalizationDoesNotReleasePeer": true,
+    "handoffRequiresClearAndRelease": true
+  }
+}
