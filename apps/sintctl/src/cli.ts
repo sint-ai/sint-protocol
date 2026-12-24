@@ -93,6 +93,7 @@ Commands:
   approvals list            List pending approvals
   approvals resolve         Resolve a pending approval
   ledger query              Query ledger events
+  operator metrics          Show operator decision, safe-stop, lineage, and intervention metrics
   intercept run             Send a policy intercept request
   keypair create            Generate keypair via gateway utility endpoint
   certify run               Run standalone conformance certification suite
@@ -109,6 +110,7 @@ Examples:
   sintctl approvals list
   sintctl approvals resolve --request-id <id> --status approved --by operator@site
   sintctl ledger query --agent-id <pub> --limit 20
+  sintctl operator metrics
   sintctl intercept run --agent-id <pub> --token-id <id> --resource ros2:///cmd_vel --action publish --params-json '{"twist":{"linear":0.2}}'
   sintctl certify run --output docs/reports/standalone-conformance-certification.json
   sintctl trace verify --input ./bundle.json
@@ -197,6 +199,11 @@ async function run(): Promise<void> {
     }
 
     printJson(await requestJson(config, "POST", `/v1/approvals/${requestId}/resolve`, { status, by, reason }));
+    return;
+  }
+
+  if (group === "operator" && command === "metrics") {
+    printJson(await requestJson(config, "GET", "/v1/operator/metrics"));
     return;
   }
 

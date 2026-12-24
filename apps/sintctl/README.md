@@ -5,6 +5,7 @@ Operator CLI for SINT gateway workflows:
 - capability token issue/revoke
 - approval queue list/resolve
 - ledger querying
+- operator decision metrics
 - intercept policy test requests
 - standalone conformance certification runs
 - shipyard humanoid evidence exports
@@ -39,6 +40,9 @@ sintctl approvals resolve --request-id <id> --status approved --by operator@ware
 
 # 5) Query ledger
 sintctl ledger query --agent-id <agent-public-key> --limit 20
+
+# 5b) Operator metrics
+sintctl operator metrics --api-key "$SINT_API_KEY"
 
 # 6) Run standalone certification fixture suite
 sintctl certify run --output docs/reports/standalone-conformance-certification.json

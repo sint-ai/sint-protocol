@@ -697,6 +697,7 @@ Machine-readable crosswalk endpoint: `GET /v1/compliance/tier-crosswalk`
 | `GET` | `/v1/approvals/ws` | WebSocket stream for low-latency approval events |
 | `POST` | `/v1/a2a` | JSON-RPC 2.0 A2A protocol endpoint |
 | `GET` | `/v1/metrics` | Prometheus metrics |
+| `GET` | `/v1/operator/metrics` | Operator decision, safe-stop, lineage, approval-latency, and intervention metrics |
 | `GET` | `/v1/openapi.json` | OpenAPI surface for gateway integration |
 | `GET` | `/v1/compliance/tier-crosswalk` | SINT tier mapping to NIST AI RMF / ISO 42001 / EU AI Act controls |
 | `POST` | `/v1/economy/route` | Cost-aware route selection with optional x402 pay-per-call quotes |

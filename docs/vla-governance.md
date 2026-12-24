@@ -43,7 +43,7 @@ The transport must use mutual authentication, request freshness, replay protecti
 | P0 | VLA schemas, runtime binding, gateway chunk limits, broker continuity/deadline enforcement, safe-stop and conformance tests | Implemented |
 | P1 | OpenPI bridge, observation/action codecs, authenticated remote-inference contract, simulator binding, freshness/replay protection | Implemented |
 | P2 | Memory-evidence ledger events, intent-subgoal policy plugin, adaptation workflow and checkpoint promotion | Planned |
-| P3 | Dashboard metrics for intervention rate, chunk violations, failed loops, throughput, adaptations, and emergency stops | Planned |
+| P3 | Dashboard metrics for intervention rate, chunk violations, failed loops, throughput, adaptations, and emergency stops | Partial — operator views now expose intervention rate, emergency/safe stops, lineage decisions, approval latency, and allow/deny/escalate counts. Chunk-violation, failed-loop, throughput, and adaptation dashboards remain planned. |
 
 ## Security invariants
 

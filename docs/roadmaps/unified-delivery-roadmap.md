@@ -32,7 +32,7 @@ contract, and an operator-facing failure path.
 | Core production slice | Build, token, policy, persistence, ledger, gateway, production docs, and readiness work exist. The schema migration and rollback rehearsal is recorded in `packages/persistence/__tests__/schema-migration-rollback-rehearsal.test.ts`. | The [single-writer restart rehearsal](../reports/gateway-http-restart-2026-12-24.md) passed locally and on [main](https://github.com/sint-ai/sint-protocol/actions/runs/51537060954). Repeat on the release candidate. | P0 |
 | Release / supply-chain evidence | The [production audit](../reports/dependency-review-latest.md) and full workspace audit returned zero known vulnerabilities on 2026-12-24. Draft August–December 2026 security bulletins ([2026-08](../security-bulletins/2026-08.md) through [2026-12](../security-bulletins/2026-12.md)) and the [adapter and simulator support matrix](../reports/adapter-simulator-support-matrix.md) are in the repo. Bulletin publication dates remain TBD. | Repeat both audits against the release lockfile and attach fresh evidence. | P0 |
 | Factory Action Pack | Sprint 1 is shipped; simulation-first work and industrial pack have substantial shipped artifacts. The [adapter and simulator support matrix](../reports/adapter-simulator-support-matrix.md) is published. | Run the end-to-end demo against a supported simulator. | P1 |
-| VLA / Axonnic data governance | Token-bound lineage, digest-only provenance events and E2E conformance implement the reviewed VLA/OpenPI foundation. Unsupported signed enforcement contracts deny explicitly. | Guarded pilot, production model/transport integration and metrics dashboard. | P1 |
+| VLA / Axonnic data governance | Token-bound lineage, digest-only provenance events and E2E conformance implement the reviewed VLA/OpenPI foundation. Unsupported signed enforcement contracts deny explicitly. Operator metrics for decisions, safe stops, lineage, approval latency, and intervention rate are available at `GET /v1/operator/metrics`. | Guarded pilot and production model/transport integration. | P1 |
 | Spatial mission authorization | Token envelope, GeoJSON corridor resolvers, ROS 2 odometry/TF localization context, `PolicyGateway.intercept()` corridor and occupancy checks, multi-robot coordination fixtures, Open-RMF/Nav2/MAVLink map adapters, and operator-facing spatial receipt fields on decisions, reviewer evidence, and ledger events are implemented. | Independent fleet validation. | P2 |
 | Humanoid / hardware safety | Profile, fixture, bridge, and evidence scaffolding are shipped. | Independent simulator/vendor validation, controller contracts, safety-controller latency tests. | P2 |
 | Post-quantum agility | Token metadata, fail-closed handling, pluggable ML-DSA-65 / hybrid verifier adapters, hybrid issuance with operator-supplied providers, Evidence Ledger hash agility (`sha256`/`sha384`/`sha512`), and classical gateway TLS transport hardening are implemented. Unconfigured PQ profiles still fail closed. Default ledger writes remain SHA-256. Default gateway listeners remain HTTP. In-process hybrid/PQ TLS profiles fail closed. | Audited ML-DSA-65 provider. | P2 |
@@ -72,7 +72,9 @@ appropriate boundary.
 ### Release 0.3 — observable, externally testable reference deployment
 
 - Add operator views for decisions, safe stops, lineage, approval latency, and
-  intervention rate.
+  intervention rate. These views are implemented as `GET /v1/operator/metrics`,
+  ledger-derived Prometheus gauges, `sintctl operator metrics`, and the operator
+  HUD metrics strip. See [operator decision metrics](../guides/operator-metrics.md).
 - Publish exact supported adapter and simulator versions with an integration
   test matrix. The [adapter and simulator support matrix](../reports/adapter-simulator-support-matrix.md)
   is published. Vendor runtime versions remain TBD where unverified.

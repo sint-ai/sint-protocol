@@ -6,6 +6,7 @@ import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import type { ApprovalRequest } from "../src/api/types.js";
 import { ApprovalConductor } from "../src/components/ApprovalConductor.js";
+import { OperatorMetricsStrip } from "../src/components/OperatorMetricsStrip.js";
 import { StatusBar } from "../src/components/StatusBar.js";
 import { VoiceBar } from "../src/components/VoiceBar.js";
 
@@ -136,6 +137,38 @@ describe("StatusBar", () => {
   it("shows RECONNECTING status", () => {
     render(<StatusBar connectionStatus="reconnecting" />);
     expect(screen.getByText("● RECONNECTING")).toBeDefined();
+  });
+});
+
+describe("OperatorMetricsStrip", () => {
+  it("renders decision, safe-stop, lineage, latency, and intervention metrics", () => {
+    render(
+      <OperatorMetricsStrip
+        gatewayUrl="http://localhost:3100"
+        metrics={{
+          decisions: { allow: 4, deny: 2, escalate: 1, total: 7 },
+          verifyFailures: { total: 1 },
+          safeStops: { total: 3 },
+          lineage: { verified: 5, denied: 1 },
+          approvals: { pending: 1, latencyMs: { p50Ms: 250 } },
+          intervention: { rate: 0.1429 },
+        }}
+      />,
+    );
+
+    expect(screen.getByLabelText("Operator metrics")).toBeDefined();
+    expect(screen.getByText("Allow")).toBeDefined();
+    expect(screen.getByText("4")).toBeDefined();
+    expect(screen.getByText("Safe stops")).toBeDefined();
+    expect(screen.getByText("3")).toBeDefined();
+    expect(screen.getByText("5/1")).toBeDefined();
+    expect(screen.getByText("250 ms")).toBeDefined();
+    expect(screen.getByText("14.3%")).toBeDefined();
+  });
+
+  it("shows an unavailable state when metrics have not loaded", () => {
+    render(<OperatorMetricsStrip gatewayUrl="http://localhost:3100" metrics={null} />);
+    expect(screen.getByText("Operator metrics unavailable")).toBeDefined();
   });
 });
 

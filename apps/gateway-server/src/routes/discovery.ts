@@ -103,6 +103,9 @@ export function discoveryRoutes(): Hono {
         "/v1/health": { get: { summary: "Health status" } },
         "/v1/ready": { get: { summary: "Readiness checks for configured store/cache backends" } },
         "/v1/metrics": { get: { summary: "Prometheus metrics" } },
+        "/v1/operator/metrics": {
+          get: { summary: "Operator decision, safe-stop, lineage, approval-latency, and intervention metrics" },
+        },
         "/v1/intercept": { post: { summary: "Intercept one request" } },
         "/v1/simulation/preflight": {
           post: { summary: "Describe an advisory effect plan and simulation evidence requirement" },

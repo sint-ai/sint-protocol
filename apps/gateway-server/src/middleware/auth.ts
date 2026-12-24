@@ -26,6 +26,7 @@ const ADMIN_PATHS = [
   "/v1/tokens/revoke",
   "/v1/ledger",
   "/v1/approvals",
+  "/v1/operator",
 ];
 
 /** Rate limit state per key. */

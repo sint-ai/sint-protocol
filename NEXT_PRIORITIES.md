@@ -110,6 +110,14 @@ Next hardening work should focus on:
 - explicit error taxonomy for operator-facing surfaces
 - deployment reference for a single supported topology
 
+Status in this checkout:
+
+- Gateway operator metrics now cover allow / deny / escalate / transform
+  counts, verify failures, safe stops, lineage decisions, approval latency,
+  and intervention rate. See `docs/guides/operator-metrics.md`.
+- `GET /v1/operator/metrics` uses the same admin API-key protection as ledger
+  and approval routes. Snapshots omit secrets and raw request payloads.
+
 ### 5. Resume Feature Expansion
 
 After the production slice is stable, resume roadmap expansion in this order:
