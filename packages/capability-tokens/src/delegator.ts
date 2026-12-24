@@ -23,8 +23,24 @@ import {
   type SintRegulatedDataPolicy,
   err,
 } from "@pshkv/core";
+import {
+  HYBRID_ED25519_MLDSA65_PROFILE,
+  type CryptoProfileVerifierRegistry,
+  type PostQuantumSignatureSignerProvider,
+  type PostQuantumSignatureVerifierProvider,
+} from "./crypto-profile.js";
 import { issueCapabilityToken } from "./issuer.js";
 import { validateCapabilityToken } from "./validator.js";
+
+/**
+ * Optional hybrid crypto providers for delegation. A hybrid parent cannot be
+ * delegated onto a classic child, and hybrid children require a PQ signer.
+ */
+export interface DelegationCryptoOptions {
+  readonly mlDsa65Signer?: PostQuantumSignatureSignerProvider;
+  readonly mlDsa65Verifier?: PostQuantumSignatureVerifierProvider;
+  readonly cryptoProfileVerifiers?: CryptoProfileVerifierRegistry;
+}
 
 /**
  * Parameters for delegating a capability token.
@@ -231,6 +247,7 @@ export function delegateCapabilityToken(
   parentToken: SintCapabilityToken,
   params: DelegationParams,
   delegatorPrivateKey: string,
+  crypto?: DelegationCryptoOptions,
 ): Result<SintCapabilityToken, CapabilityTokenError> {
   // Check delegation depth limit
   const newDepth = parentToken.delegationChain.depth + 1;
@@ -242,9 +259,19 @@ export function delegateCapabilityToken(
   const parentValidation = validateCapabilityToken(parentToken, {
     resource: parentToken.resource,
     action: parentToken.actions[0]!,
+    cryptoProfileVerifiers: crypto?.cryptoProfileVerifiers,
   });
   if (!parentValidation.ok) {
     return parentValidation;
+  }
+
+  const parentProfile = parentToken.cryptoProfile ?? "classic-ed25519";
+  if (parentProfile === HYBRID_ED25519_MLDSA65_PROFILE) {
+    if (!crypto?.mlDsa65Signer || !crypto.cryptoProfileVerifiers) {
+      return err("UNSUPPORTED_CRYPTO_PROFILE");
+    }
+  } else if (parentProfile !== "classic-ed25519") {
+    return err("UNSUPPORTED_CRYPTO_PROFILE");
   }
 
   // Determine actions — can only be a subset
@@ -290,7 +317,8 @@ export function delegateCapabilityToken(
     return regulatedDataPolicy;
   }
 
-  // Issue the delegated token
+  // Issue the delegated token. Hybrid parents keep the hybrid profile so a
+  // child cannot escape the dual-signature requirement.
   return issueCapabilityToken(
     {
       issuer: parentToken.subject, // The delegator becomes the issuer
@@ -318,7 +346,16 @@ export function delegateCapabilityToken(
       expiresAt,
       revocable: parentToken.revocable,
       revocationEndpoint: parentToken.revocationEndpoint,
+      ...(parentProfile === HYBRID_ED25519_MLDSA65_PROFILE
+        ? { cryptoProfile: HYBRID_ED25519_MLDSA65_PROFILE }
+        : {}),
     },
     delegatorPrivateKey,
+    parentProfile === HYBRID_ED25519_MLDSA65_PROFILE
+      ? {
+          mlDsa65Signer: crypto!.mlDsa65Signer,
+          mlDsa65Verifier: crypto!.mlDsa65Verifier,
+        }
+      : undefined,
   );
 }

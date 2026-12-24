@@ -11,6 +11,7 @@ import {
   validateTokenExpiry,
   validateTokenSchema,
   validateTokenSignature,
+  type CryptoProfileVerifierRegistry,
   type RevocationStore,
 } from "@pshkv/gate-capability-tokens";
 import type { TokenResolver } from "./gateway.js";
@@ -21,6 +22,7 @@ export async function verifyTokenTrustChain(
   resolveToken: TokenResolver,
   trustedIssuers: readonly string[],
   revocationStore?: RevocationStore,
+  cryptoProfileVerifiers?: CryptoProfileVerifierRegistry,
 ): Promise<Result<true, CapabilityTokenError>> {
   if (trustedIssuers.length === 0) return err("UNKNOWN_ISSUER");
   const visited = new Set<string>();
@@ -30,7 +32,7 @@ export async function verifyTokenTrustChain(
     visited.add(child.tokenId);
     const schema = validateTokenSchema(child);
     if (!schema.ok) return schema;
-    const signature = validateTokenSignature(child);
+    const signature = validateTokenSignature(child, cryptoProfileVerifiers);
     if (!signature.ok) return signature;
     const expiry = validateTokenExpiry(child);
     if (!expiry.ok) return expiry;
@@ -60,6 +62,29 @@ function same(left: unknown, right: unknown): boolean {
   return canonicalJsonStringify(left ?? null) === canonicalJsonStringify(right ?? null);
 }
 
+function preservesCryptoProfile(
+  child: SintCapabilityToken,
+  parent: SintCapabilityToken,
+): boolean {
+  const parentProfile = parent.cryptoProfile ?? "classic-ed25519";
+  const childProfile = child.cryptoProfile ?? "classic-ed25519";
+  if (childProfile !== parentProfile) return false;
+
+  if (parentProfile === "hybrid-ed25519-mldsa65") {
+    const parentHasMlDsa = (parent.postQuantumSignatures ?? []).some(
+      (entry) => entry.algorithm === "ML-DSA-65" && entry.publicKeyRef.trim().length > 0
+        && entry.signature.trim().length > 0,
+    );
+    const childHasMlDsa = (child.postQuantumSignatures ?? []).some(
+      (entry) => entry.algorithm === "ML-DSA-65" && entry.publicKeyRef.trim().length > 0
+        && entry.signature.trim().length > 0,
+    );
+    return parentHasMlDsa && childHasMlDsa;
+  }
+
+  return same(child.postQuantumSignatures, parent.postQuantumSignatures);
+}
+
 function isAttenuated(child: SintCapabilityToken, parent: SintCapabilityToken): boolean {
   if (child.issuer !== parent.subject || !child.delegationChain.attenuated
     || child.delegationChain.depth !== parent.delegationChain.depth + 1) return false;
@@ -73,11 +98,12 @@ function isAttenuated(child: SintCapabilityToken, parent: SintCapabilityToken): 
     "verifiableComputeRequirements", "executionEnvelope", "adaptationPermit",
     "behavioralConstraints", "autonomyPolicy", "humanAuthorityRequirements",
     "deploymentEnvelope", "manufacturingEnvelope", "hazardousEnergyEnvelope",
-    "passportId", "cryptoProfile", "postQuantumSignatures",
+    "passportId",
   ] as const;
   for (const field of extensions) {
     if (!same(child[field], parent[field])) return false;
   }
+  if (!preservesCryptoProfile(child, parent)) return false;
   const numericLimits = new Set([
     "maxForceNewtons", "maxVelocityMps", "maxRepetitions", "maxTorqueNm",
     "maxJerkMps3", "maxAngularVelocityRps", "contactForceThresholdN",

@@ -19,6 +19,24 @@ import {
   ok,
 } from "@pshkv/core";
 import { verify } from "./crypto.js";
+import { computePostQuantumSigningPayload } from "./signing-payload.js";
+
+/**
+ * Input passed to a pluggable post-quantum signature signer.
+ * The canonical payload omits detached PQ signature bytes.
+ */
+export interface PostQuantumSigningRequest {
+  readonly canonicalPayload: string;
+  readonly algorithm: "ML-DSA-65";
+  readonly publicKeyRef: string;
+}
+
+export interface PostQuantumSignatureSignerProvider {
+  readonly algorithm: "ML-DSA-65";
+  readonly publicKeyRef: string;
+  readonly verifierRef?: string;
+  sign(request: PostQuantumSigningRequest): string;
+}
 
 export interface CryptoProfileVerificationInput {
   readonly token: SintCapabilityToken;
@@ -64,7 +82,6 @@ export const DEFAULT_CRYPTO_PROFILE_VERIFIERS: CryptoProfileVerifierRegistry = {
 
 function verifyMlDsa65WithProvider(
   token: SintCapabilityToken,
-  signingPayload: string,
   provider: PostQuantumSignatureVerifierProvider,
 ): Result<true, CapabilityTokenError> {
   if (provider.algorithm !== "ML-DSA-65") {
@@ -85,7 +102,7 @@ function verifyMlDsa65WithProvider(
 
   try {
     const valid = provider.verify({
-      canonicalPayload: signingPayload,
+      canonicalPayload: computePostQuantumSigningPayload(token),
       algorithm: "ML-DSA-65",
       publicKeyRef: mlDsaEntry.publicKeyRef,
       signature: mlDsaEntry.signature,
@@ -103,13 +120,14 @@ function verifyMlDsa65WithProvider(
 export function createMlDsa65VerifierAdapter(
   provider: PostQuantumSignatureVerifierProvider,
 ): CryptoProfileVerifier {
-  return ({ token, signingPayload }) =>
-    verifyMlDsa65WithProvider(token, signingPayload, provider);
+  return ({ token }) => verifyMlDsa65WithProvider(token, provider);
 }
 
 /**
  * Create a fail-closed hybrid Ed25519 + ML-DSA-65 verifier that requires BOTH
  * the classic Ed25519 signature and the ML-DSA-65 signature to verify.
+ * Ed25519 covers the full token body, including PQ signature bytes. ML-DSA-65
+ * covers the same body with those signature bytes omitted.
  */
 export function createHybridEd25519MlDsa65VerifierAdapter(
   provider: PostQuantumSignatureVerifierProvider,
@@ -119,7 +137,7 @@ export function createHybridEd25519MlDsa65VerifierAdapter(
     if (!ed25519Valid) {
       return err("INVALID_SIGNATURE");
     }
-    return verifyMlDsa65WithProvider(token, signingPayload, provider);
+    return verifyMlDsa65WithProvider(token, provider);
   };
 }
 
