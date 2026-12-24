@@ -23,6 +23,14 @@ export interface MatterGatewayLike {
   intercept(request: SintRequest): Promise<PolicyDecision>;
 }
 
+/**
+ * Injected Matter controller transport. The host supplies the real controller
+ * client; this package does not ship a Matter.js or vendor SDK.
+ */
+export interface MatterControllerClient {
+  execute(context: MatterAccessContext): Promise<unknown>;
+}
+
 export interface MatterInterceptorConfig {
   /** SINT Policy Gateway instance */
   policyGateway: MatterGatewayLike;
@@ -34,6 +42,11 @@ export interface MatterInterceptorConfig {
   tokenId: string;
   /** Matter fabric ID (network identifier) */
   fabricId: string;
+  /**
+   * Injected Matter controller client. Allow-path execution fails closed when
+   * this is omitted.
+   */
+  controllerClient?: MatterControllerClient;
   /** Enable verbose logging for debugging */
   debug?: boolean;
 }
@@ -67,6 +80,7 @@ export class MatterInterceptor {
     readonly agentId: string;
     readonly tokenId: string;
     readonly fabricId: string;
+    readonly controllerClient: MatterControllerClient | undefined;
     readonly debug: boolean;
   };
 
@@ -76,6 +90,7 @@ export class MatterInterceptor {
       agentId: config.agentId ?? config.agentDid ?? "",
       tokenId: config.tokenId,
       fabricId: config.fabricId,
+      controllerClient: config.controllerClient,
       debug: config.debug ?? false,
     };
   }
@@ -175,11 +190,8 @@ export class MatterInterceptor {
   }
 
   /**
-   * Execute the actual Matter cluster operation.
-   * This is called AFTER Policy Gateway approval.
-   *
-   * In production, this would delegate to the Matter.js controller.
-   * For now, returns a placeholder success response.
+   * Dispatch an approved Matter cluster operation through the injected client.
+   * Missing transport or a transport error fails closed.
    */
   private async executeMatterOperation(
     context: MatterAccessContext,
@@ -188,17 +200,29 @@ export class MatterInterceptor {
   ): Promise<MatterOperationResult> {
     this.log(`Executing Matter operation: ${mapping.action} on ${mapping.resource}`);
 
-    return {
-      success: true,
-      decision,
-      result: {
-        message: `Matter operation executed: ${mapping.action} on ${mapping.context.clusterName}`,
-        clusterId: context.clusterId,
-        commandOrAttribute: context.commandOrAttribute,
-        tier: mapping.tier,
-        approved: true,
-      },
-    };
+    const controllerClient = this.config.controllerClient;
+    if (!controllerClient) {
+      return {
+        success: false,
+        decision,
+        error: "Matter controller client is not configured",
+      };
+    }
+
+    try {
+      const result = await controllerClient.execute(context);
+      return {
+        success: true,
+        decision,
+        result,
+      };
+    } catch (error) {
+      return {
+        success: false,
+        decision,
+        error: `Matter controller command failed: ${transportErrorMessage(error)}`,
+      };
+    }
   }
 
   private log(message: string): void {
@@ -206,6 +230,13 @@ export class MatterInterceptor {
       console.log(`[MatterInterceptor] ${message}`);
     }
   }
+}
+
+function transportErrorMessage(error: unknown): string {
+  if (error instanceof Error && error.message) {
+    return error.message;
+  }
+  return String(error);
 }
 
 /**

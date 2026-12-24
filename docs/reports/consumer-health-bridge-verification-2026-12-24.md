@@ -3,13 +3,17 @@
 This records the typed build, typecheck and test run for Home Assistant, Matter
 and health on 2026-12-24. The [support matrix](./adapter-simulator-support-matrix.md)
 keeps the package inventory. These three packages remain outside the supported
-release slice: service and controller execution still return placeholders, and
-no live Home Assistant, Matter fabric, FHIR server or device pilot was run.
+release slice: no live Home Assistant, Matter fabric, FHIR server or device
+pilot was run.
 
 The previous `package.json` scripts echoed skip messages for build and
 typecheck on all three packages, and for tests on Home Assistant and Matter.
 Those prototype exemptions are removed. Each package now runs `tsc --build`,
 `tsc --noEmit` and `vitest run`.
+
+Allow-path execution on Home Assistant and Matter now dispatches through a
+host-injected client. Missing transport fails closed. Health has no allow-path
+execution interceptor.
 
 ## Commands
 
@@ -34,12 +38,12 @@ Dependency packages `@pshkv/core`, `@pshkv/gate-capability-tokens`,
 | Package | Build | Typecheck | Test |
 | --- | --- | --- | --- |
 | `@pshkv/bridge-health` | `tsc --build` exit 0; emitted `dist/index.js` and `dist/index.d.ts` | `tsc --noEmit` exit 0 | Vitest 4.1.12: 3 files, 13 tests, 0 failures |
-| `@pshkv/bridge-homeassistant` | `tsc --build` exit 0; emitted `dist/index.js` and `dist/index.d.ts` | `tsc --noEmit` exit 0 | Vitest 4.1.12: 2 files, 16 tests, 0 failures |
-| `@pshkv/bridge-matter` | `tsc --build` exit 0; emitted `dist/index.js` and `dist/index.d.ts` | `tsc --noEmit` exit 0 | Vitest 4.1.12: 2 files, 7 tests, 0 failures |
+| `@pshkv/bridge-homeassistant` | `tsc --build` exit 0; emitted `dist/index.js` and `dist/index.d.ts` | `tsc --noEmit` exit 0 | Vitest 4.1.12: 2 files, 18 tests, 0 failures |
+| `@pshkv/bridge-matter` | `tsc --build` exit 0; emitted `dist/index.js` and `dist/index.d.ts` | `tsc --noEmit` exit 0 | Vitest 4.1.12: 2 files, 9 tests, 0 failures |
 
 Health tests: `regulated-runtime-metadata` (7), `fhir-consent-and-mapping` (3),
 `caregiver-and-privacy` (3). Home Assistant tests: `consumer-profiles` (12),
-`ha-interceptor` (4). Matter tests: `cluster-mapper` (3), `matter-interceptor` (4).
+`ha-interceptor` (6). Matter tests: `cluster-mapper` (3), `matter-interceptor` (6).
 
 ## What the tests cover
 
@@ -49,15 +53,15 @@ Health tests: `regulated-runtime-metadata` (7), `fhir-consent-and-mapping` (3),
   and over-sensitivity access. The privacy ledger refuses a missing or
   exhausted epsilon budget.
 - Home Assistant and Matter interceptors call `PolicyGateway.intercept()` with
-  a UUID v7 request. Gateway deny and escalate results do not execute the
-  placeholder path. Missing identity, malformed Home Assistant calls, unknown
+  a UUID v7 request. An allow decision dispatches through a fake injected
+  service-call or controller client. Gateway deny and escalate results do not
+  dispatch. Missing identity, malformed Home Assistant calls, unknown
   domains, fabric mismatch and unknown Matter clusters fail closed before
-  intercept.
+  intercept. Missing transport and transport errors fail closed after allow.
 
 ## Remaining limits
 
-Placeholder execution after an allow decision is still in
-`packages/bridge-homeassistant/src/ha-interceptor.ts` and
-`packages/bridge-matter/src/matter-interceptor.ts`. Independent vendor
-validation, household or clinical pilots, and tested Home Assistant, Matter
-and FHIR versions remain **TBD (unverified)**.
+Independent vendor validation, household or clinical pilots, and tested Home
+Assistant, Matter and FHIR versions remain **TBD (unverified)**. These packages
+stay outside the supported release slice until a live pilot and supported
+deployment contract exist.

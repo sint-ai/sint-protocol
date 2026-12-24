@@ -19,6 +19,7 @@ import {
   extractEntityIdFromMCP,
   extractServiceFromMCP,
   isSafetyCritical,
+  type HAEntity,
   type SintResourceMapping,
 } from "./resource-mapper.js";
 import { getProfileForDomain } from "./consumer-profiles.js";
@@ -26,6 +27,23 @@ import { getProfileForDomain } from "./consumer-profiles.js";
 /** Minimal gateway surface so tests can stub intercept() without constructing PolicyGateway. */
 export interface HAGatewayLike {
   intercept(request: SintRequest): Promise<PolicyDecision>;
+}
+
+/** Host-supplied Home Assistant service-call request dispatched after an allow decision. */
+export interface HAServiceCallRequest {
+  readonly domain: string;
+  readonly service: string;
+  readonly entityId: string;
+  readonly serviceData: Record<string, unknown>;
+  readonly host: string;
+}
+
+/**
+ * Injected Home Assistant transport. The host supplies the real MCP or REST
+ * client; this package does not ship a vendor SDK.
+ */
+export interface HAServiceCallClient {
+  callService(request: HAServiceCallRequest): Promise<unknown>;
 }
 
 export interface HAInterceptorConfig {
@@ -39,6 +57,11 @@ export interface HAInterceptorConfig {
   agentDid?: string;
   /** Capability token bound to this interceptor. Required for gateway evaluation. */
   tokenId: string;
+  /**
+   * Injected Home Assistant service-call client. Allow-path execution fails
+   * closed when this is omitted.
+   */
+  serviceClient?: HAServiceCallClient;
   /** Enable verbose logging for debugging */
   debug?: boolean;
 }
@@ -77,6 +100,7 @@ export class HAInterceptor {
     readonly policyGateway: HAGatewayLike;
     readonly agentId: string;
     readonly tokenId: string;
+    readonly serviceClient: HAServiceCallClient | undefined;
     readonly debug: boolean;
   };
 
@@ -87,6 +111,7 @@ export class HAInterceptor {
       policyGateway: config.policyGateway,
       agentId,
       tokenId: config.tokenId,
+      serviceClient: config.serviceClient,
       debug: config.debug ?? false,
     };
   }
@@ -170,7 +195,7 @@ export class HAInterceptor {
     switch (decision.action) {
       case "allow":
       case "transform":
-        return await this.executeServiceCall(call, mapping, decision);
+        return await this.executeServiceCall(call, entity, service, mapping, decision);
 
       case "deny":
         return {
@@ -196,28 +221,47 @@ export class HAInterceptor {
   }
 
   /**
-   * Execute the actual Home Assistant service call.
-   * This is called AFTER Policy Gateway approval.
-   *
-   * In production, this would delegate to the official Home Assistant MCP Server.
-   * For now, returns a placeholder success response.
+   * Dispatch an approved Home Assistant service call through the injected client.
+   * Missing transport or a transport error fails closed.
    */
   private async executeServiceCall(
-    _call: MCPToolCall,
+    call: MCPToolCall,
+    entity: HAEntity,
+    service: string,
     mapping: SintResourceMapping,
     decision: PolicyDecision,
   ): Promise<MCPToolResult> {
     this.log(`Executing HA service call: ${mapping.action} on ${mapping.resource}`);
 
-    return {
-      success: true,
-      decision,
-      result: {
-        message: `Service call executed: ${mapping.action} on ${mapping.context?.entityId}`,
-        tier: mapping.tier,
-        approved: true,
-      },
-    };
+    const serviceClient = this.config.serviceClient;
+    if (!serviceClient) {
+      return {
+        success: false,
+        decision,
+        error: "Home Assistant service-call client is not configured",
+      };
+    }
+
+    try {
+      const result = await serviceClient.callService({
+        domain: entity.domain,
+        service,
+        entityId: entity.entityId,
+        serviceData: call.toolInput,
+        host: this.config.homeAssistantHost,
+      });
+      return {
+        success: true,
+        decision,
+        result,
+      };
+    } catch (error) {
+      return {
+        success: false,
+        decision,
+        error: `Home Assistant service call failed: ${transportErrorMessage(error)}`,
+      };
+    }
   }
 
   private log(message: string): void {
@@ -225,6 +269,13 @@ export class HAInterceptor {
       console.log(`[HAInterceptor] ${message}`);
     }
   }
+}
+
+function transportErrorMessage(error: unknown): string {
+  if (error instanceof Error && error.message) {
+    return error.message;
+  }
+  return String(error);
 }
 
 /**

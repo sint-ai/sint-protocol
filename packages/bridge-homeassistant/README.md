@@ -82,7 +82,10 @@ const policyGateway = createPolicyGateway(/* config */);
 const interceptor = new HAInterceptor({
   policyGateway,
   agentDid: "did:key:z6Mk...", // AI agent DID
+  tokenId: "01905f7c-4e8a-7b3d-9a1e-f2c3d4e5f6a7",
   homeAssistantHost: "homeassistant.local",
+  // Host supplies the Home Assistant MCP or REST client. Missing transport fails closed.
+  serviceClient: hostServiceClient,
   debug: true, // Enable verbose logging
 });
 

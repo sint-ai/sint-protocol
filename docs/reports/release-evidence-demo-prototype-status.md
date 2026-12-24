@@ -69,16 +69,16 @@ the supported release slice.
 
 | Prototype | Built in the repository | Build and test evidence | External validation or pilot |
 | --- | --- | --- | --- |
-| Home Assistant (`df483571`, guide `c5652b4a`) | `packages/bridge-homeassistant/src/` contains device profiles, entity/service mapping and `ha-interceptor.ts`. The interceptor calls `PolicyGateway.intercept()`. `executeServiceCall` still returns placeholder success. | Typed build, typecheck and tests passed on 2026-12-24. See [verification](./consumer-health-bridge-verification-2026-12-24.md). | No live MCP service or household pilot evidenced. Tested Home Assistant version **TBD (unverified)**. |
-| Matter (`393952fb`) | `packages/bridge-matter/src/cluster-mapper.ts` maps device access. The interceptor calls `PolicyGateway.intercept()`. `executeMatterOperation` still returns placeholder success. | Typed build, typecheck and tests passed on 2026-12-24. See [verification](./consumer-health-bridge-verification-2026-12-24.md). | No controller, fabric or device pilot evidenced. Tested Matter version **TBD (unverified)**. |
-| Health (`e7881571`, `ae27e8c3`, `565dea09`) | `packages/bridge-health/src/index.ts` exports FHIR and HealthKit/Health Connect mappings, consent, caregiver delegation, privacy-budget and regulated-data helpers. | Typed build, typecheck and tests passed on 2026-12-24. See [verification](./consumer-health-bridge-verification-2026-12-24.md). | No live FHIR server, device integration or clinical pilot evidenced. Tested platform versions **TBD (unverified)**. |
+| Home Assistant (`df483571`, guide `c5652b4a`) | `packages/bridge-homeassistant/src/` contains device profiles, entity/service mapping and `ha-interceptor.ts`. The interceptor calls `PolicyGateway.intercept()`. Allowed calls dispatch through a host-injected `HAServiceCallClient`; missing transport fails closed. | Typed build, typecheck and tests passed on 2026-12-24. See [verification](./consumer-health-bridge-verification-2026-12-24.md). | No live MCP service or household pilot evidenced. Tested Home Assistant version **TBD (unverified)**. |
+| Matter (`393952fb`) | `packages/bridge-matter/src/cluster-mapper.ts` maps device access. The interceptor calls `PolicyGateway.intercept()`. Allowed calls dispatch through a host-injected `MatterControllerClient`; missing transport fails closed. | Typed build, typecheck and tests passed on 2026-12-24. See [verification](./consumer-health-bridge-verification-2026-12-24.md). | No controller, fabric or device pilot evidenced. Tested Matter version **TBD (unverified)**. |
+| Health (`e7881571`, `ae27e8c3`, `565dea09`) | `packages/bridge-health/src/index.ts` exports FHIR and HealthKit/Health Connect mappings, consent, caregiver delegation, privacy-budget and regulated-data helpers. There is no allow-path execution interceptor. | Typed build, typecheck and tests passed on 2026-12-24. See [verification](./consumer-health-bridge-verification-2026-12-24.md). | No live FHIR server, device integration or clinical pilot evidenced. Tested platform versions **TBD (unverified)**. |
 
 The [smart home guide](../guides/consumer-smart-home-integration.md) gives a
 Home Assistant 2024.11+ prerequisite and describes Matter 1.3 as a next step.
-Home Assistant and Matter interceptors now call `PolicyGateway.intercept()`.
-Allow-path execution is still a placeholder. Before expanding support, replace
-placeholder execution and record the actual device or service versions and
-outcomes.
+Home Assistant and Matter interceptors call `PolicyGateway.intercept()` and
+dispatch allowed calls through a host-injected client. Missing transport fails
+closed. Before expanding support, record the actual device or service versions
+and outcomes from a live pilot.
 
 ## Reproduce local checks
 
