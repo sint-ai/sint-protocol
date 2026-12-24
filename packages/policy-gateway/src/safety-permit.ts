@@ -32,6 +32,13 @@ export interface SafetyPermitResult {
   readonly observedAt: string;
   /** Source identifier for ledger audit trail. */
   readonly source: "plc" | "opcua" | "mqtt" | "mock" | (string & {});
+  /**
+   * Optional correlation to the SintRequest.requestId.
+   * When present, the gateway denies a mismatched controller response.
+   */
+  readonly requestId?: string | undefined;
+  /** Optional ISO8601 time the controller produced this response. */
+  readonly respondedAt?: string | undefined;
 }
 
 export interface SafetyPermitPlugin {

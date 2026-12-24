@@ -237,7 +237,9 @@ Exit criteria:
 
 - at least one industrial-cell scenario covers guard-door interlock, zone
   occupancy, permit revocation, and emergency stop
-- benchmark report includes hardware permit and e-stop timing
+- in-process safety-controller contract and latency fixtures are recorded in
+  `docs/specs/safety-controller-contract-v1.md`; hardware permit and e-stop
+  timing still require independent simulator or vendor measurement
 - claims remain "alignment support" unless a certified assessor signs off
 
 ### H6. Consent And Regulated-Domain Extensions

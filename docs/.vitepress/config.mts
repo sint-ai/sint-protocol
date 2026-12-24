@@ -107,6 +107,7 @@ export default defineConfig({
           { text: "Action Ref Explainability Profile", link: "/specs/action-ref-identity-explainability-profile" },
           { text: "APS-SINT Handshake", link: "/specs/aps-sint-handshake-v1" },
           { text: "SINT Industrial Action Profile", link: "/specs/sint-industrial-action-profile" },
+          { text: "Safety-Controller Contract", link: "/specs/safety-controller-contract-v1" },
         ],
       },
       {

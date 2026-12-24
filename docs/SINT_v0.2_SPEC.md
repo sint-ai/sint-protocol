@@ -116,6 +116,9 @@ optional `executionContext.hardwareSafety` metadata with fail-closed behavior:
   hardware permit is not granted.
 - Interlock states other than `closed` SHOULD be treated as fail-closed.
 - Safety controller state SHOULD be fresh (non-stale) at decision time.
+- Missing, stale, malformed, late, or disagreeing controller permits MUST
+  fail closed on T2/T3 paths. See
+  [Safety-Controller Contract v1](./specs/safety-controller-contract-v1.md).
 - Gateways SHOULD emit safety evidence events for estop/permit/interlock
   failures to preserve incident replay fidelity.
 - Recommended event taxonomy:

@@ -2,6 +2,11 @@
 import { z } from "zod";
 import { ApprovalTier, RiskTier, kineticEnvelopeResultSchema, ok, err, type Result, type PolicyDecision, type SintRequest, type SpatialDecisionReceipt } from "@pshkv/core";
 import { attachSpatialReceiptToDecision, stampSpatialDecisionReceipt } from "./spatial-decision-receipt.js";
+import {
+  attachHardwareSafetyHandshakeToDecision,
+  safetyControllerPermitResponseSchema,
+  type SafetyControllerHandshakeEvidence,
+} from "./safety-controller-contract.js";
 
 export type AdvisoryPluginSeat = "goalHijack.analyze" | "memoryIntegrity.check" | "csml.evaluateAgent" | "argInjection.analyze";
 export type PluginFailurePolicy = "deny" | "advisory";
@@ -51,7 +56,7 @@ const schemas: Record<string, z.ZodTypeAny> = {
   "economy.postIntercept": z.unknown(),
   "supplyChain.verify": z.object({ verified: z.boolean(), violations: strings, severity }),
   "csml.evaluateAgent": z.object({ escalated: z.boolean(), resultTier: tierSchema, csmlScore: z.number().finite().nullable(), reason: z.string() }),
-  "safetyPermit.resolve": z.object({ permitState: z.enum(["granted", "denied", "unknown", "stale"]), observedAt: z.string().datetime({ offset: true }), source: z.string(), interlockState: z.enum(["closed", "open", "fault", "unknown"]).optional(), estopState: z.enum(["clear", "triggered", "unknown"]).optional() }),
+  "safetyPermit.resolve": safetyControllerPermitResponseSchema,
   "argInjection.analyze": z.object({ detected: z.boolean(), patterns: strings, severity, confidence: z.number().min(0).max(1) }),
   "kineticEnvelope.compute": kineticEnvelopeResultSchema,
   "dynamicEnvelope.compute": z.object({ maxVelocityMps: finiteNonnegative.optional(), maxForceNewtons: finiteNonnegative.optional(), reason: z.string().optional(), envelopeId: z.string().optional(), evidenceDigest: z.string().optional(), evidenceRefs: z.array(z.string()).optional() }).strict(),
@@ -89,6 +94,7 @@ export class PluginFailureScope {
   private readonly events: AuditEvent[] = [];
   private evaluationDetails: Record<string, unknown> = {};
   private spatialReceipt: SpatialDecisionReceipt | undefined;
+  private hardwareSafetyHandshake: SafetyControllerHandshakeEvidence | undefined;
   private readonly checks: { seat: string; status: "success" | "failed" }[] = [];
   private readonly timeoutMs: number;
   constructor(
@@ -108,6 +114,14 @@ export class PluginFailureScope {
 
   getSpatialReceipt(): SpatialDecisionReceipt | undefined {
     return this.spatialReceipt;
+  }
+
+  setHardwareSafetyHandshake(evidence: SafetyControllerHandshakeEvidence | undefined): void {
+    this.hardwareSafetyHandshake = evidence;
+  }
+
+  getHardwareSafetyHandshake(): SafetyControllerHandshakeEvidence | undefined {
+    return this.hardwareSafetyHandshake;
   }
 
   private failure(seat: string, kind: PluginFailureKind): PluginFailure {
@@ -213,11 +227,13 @@ export class PluginFailureScope {
         payload: {
           requestId: this.request.requestId, decision: decision.action, tier: decision.assignedTier, risk: decision.assignedRisk,
           ...(this.spatialReceipt ? { spatialReceipt: stampSpatialDecisionReceipt(this.spatialReceipt, decision) } : {}),
+          ...(this.hardwareSafetyHandshake ? { hardwareSafetyHandshake: this.hardwareSafetyHandshake } : {}),
         },
       }]) await this.run("edge.replicateEvidenceEvent", () => replicate(event));
     }
     const auditStatus = append ? "recorded" : "not_configured";
     decision = attachSpatialReceiptToDecision(decision, this.spatialReceipt);
+    decision = attachHardwareSafetyHandshakeToDecision(decision, this.hardwareSafetyHandshake);
     decision = this.decorate(decision, auditStatus);
     const stampedReceipt = this.spatialReceipt
       ? stampSpatialDecisionReceipt(this.spatialReceipt, decision)
@@ -232,16 +248,20 @@ export class PluginFailureScope {
         risk: decision.assignedRisk, policyViolated: decision.denial?.policyViolated,
         pluginFailures: decision.transformations?.additionalAuditFields?.["pluginFailures"] ?? [],
         pluginChecks: this.checks.map(value => ({ ...value })), auditStatus,
-        ...(stampedReceipt ? { spatialReceipt: stampedReceipt } : {}) },
+        ...(stampedReceipt ? { spatialReceipt: stampedReceipt } : {}),
+        ...(this.hardwareSafetyHandshake ? { hardwareSafetyHandshake: this.hardwareSafetyHandshake } : {}) },
     };
     if (append) {
       for (const event of [...this.events, ...failureEvents, evaluated]) {
         const result = await this.run("audit.append", () => append(event));
         if (!result.ok) {
           const denied = this.deny(result.error, decision);
-          return attachSpatialReceiptToDecision(
-            this.decorate({ ...denied, denial: decision.action === "deny" ? decision.denial : { policyViolated: "AUDIT_UNAVAILABLE", reason: "Required evidence ledger append did not complete" } }, "unavailable"),
-            this.spatialReceipt,
+          return attachHardwareSafetyHandshakeToDecision(
+            attachSpatialReceiptToDecision(
+              this.decorate({ ...denied, denial: decision.action === "deny" ? decision.denial : { policyViolated: "AUDIT_UNAVAILABLE", reason: "Required evidence ledger append did not complete" } }, "unavailable"),
+              this.spatialReceipt,
+            ),
+            this.hardwareSafetyHandshake,
           );
         }
       }
@@ -265,7 +285,10 @@ export class PluginFailureScope {
         if (append) for (const event of corrections) {
           const result = await this.run("audit.append", () => append(event));
           if (!result.ok) {
-            return attachSpatialReceiptToDecision(this.decorate(decision, "unavailable"), this.spatialReceipt);
+            return attachHardwareSafetyHandshakeToDecision(
+              attachSpatialReceiptToDecision(this.decorate(decision, "unavailable"), this.spatialReceipt),
+              this.hardwareSafetyHandshake,
+            );
           }
         }
       }

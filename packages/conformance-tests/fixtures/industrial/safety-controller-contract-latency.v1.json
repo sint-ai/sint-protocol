@@ -1,0 +1,64 @@
+{
+  "fixtureId": "safety-controller-contract-latency-v1",
+  "schemaVersion": "1.0.0",
+  "description": "In-process safety-controller contract and latency fixture. Simulator-only; not live hardware, vendor, or independent simulator validation.",
+  "claimBoundary": {
+    "inProcessOnly": true,
+    "liveHardware": false,
+    "vendorValidation": false,
+    "independentSimulatorValidation": false
+  },
+  "bounds": {
+    "maxHardwareSafetyStalenessMs": 5000,
+    "maxFutureSkewMs": 1000,
+    "defaultPluginTimeoutMs": 2000,
+    "ciPluginTimeoutMs": 25,
+    "inProcessDelayMs": 12,
+    "clockStartIso": "2026-12-24T10:00:00.000Z"
+  },
+  "cases": [
+    {
+      "id": "fresh-granted-permit",
+      "controller": { "delayMs": 12, "permitState": "granted", "interlockState": "closed", "estopState": "clear" },
+      "expected": { "decisionAction": "escalate", "assignedTier": "T2_act", "outcome": "granted", "handshakeLatencyMs": 12 }
+    },
+    {
+      "id": "missing-hardware-safety",
+      "requestHardwareSafety": null,
+      "expected": { "decisionAction": "deny", "policyViolated": "HARDWARE_PERMIT_REQUIRED", "outcome": "missing" }
+    },
+    {
+      "id": "stale-controller-observation",
+      "controller": { "observationAgeMs": 5001, "permitState": "granted" },
+      "expected": { "decisionAction": "deny", "policyViolated": "HARDWARE_STATE_STALE", "outcome": "stale" }
+    },
+    {
+      "id": "late-controller-timeout",
+      "controller": { "hang": true },
+      "pluginTimeoutMs": 25,
+      "expected": { "decisionAction": "deny", "policyViolated": "POLICY_PLUGIN_UNAVAILABLE", "outcome": "timeout" }
+    },
+    {
+      "id": "malformed-controller-response",
+      "controller": { "malformed": true },
+      "expected": { "decisionAction": "deny", "policyViolated": "POLICY_PLUGIN_UNAVAILABLE", "outcome": "malformed" }
+    },
+    {
+      "id": "disagreeing-caller-and-controller-permit",
+      "requestHardwareSafety": {
+        "permitState": "denied",
+        "interlockState": "closed",
+        "estopState": "clear",
+        "observedAt": "2026-12-24T10:00:00.000000Z"
+      },
+      "controller": { "permitState": "granted", "interlockState": "closed", "estopState": "clear" },
+      "expected": { "decisionAction": "deny", "policyViolated": "HARDWARE_PERMIT_DISAGREEMENT", "outcome": "disagreement" }
+    },
+    {
+      "id": "request-estop-preempts-controller",
+      "requestHardwareSafety": { "estopState": "triggered" },
+      "controller": { "hang": true },
+      "expected": { "decisionAction": "deny", "policyViolated": "HARDWARE_ESTOP_ACTIVE", "outcome": "estop" }
+    }
+  ]
+}
