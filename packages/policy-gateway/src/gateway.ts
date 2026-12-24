@@ -1749,6 +1749,14 @@ export class PolicyGateway {
       });
     }
 
+    if (tightened?.jointLimits || tightened?.proximityMinMeters !== undefined) {
+      envelopeOverrides = {
+        ...envelopeOverrides,
+        jointLimits: tightened.jointLimits,
+        proximityMinMeters: tightened.proximityMinMeters,
+      };
+    }
+
     // 6e. Bind the effective envelope (min of token constraints and overrides)
     // so the authorization names exactly what it was evaluated under.
     const envelopeBinding = buildEnvelopeBinding(token, envelopeOverrides, {

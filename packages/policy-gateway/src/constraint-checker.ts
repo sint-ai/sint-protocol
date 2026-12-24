@@ -11,6 +11,7 @@
  */
 
 import type {
+  KineticTightenedConstraints,
   Result,
   SintCapabilityToken,
   SintRequest,
@@ -86,6 +87,8 @@ export function extractPhysicalContext(
  * Used by the DynamicEnvelopePlugin to enforce distance-adaptive velocity caps.
  */
 export interface EnvelopeOverrides {
+  readonly jointLimits?: KineticTightenedConstraints["jointLimits"];
+  readonly proximityMinMeters?: number;
   /** Tighter velocity limit (m/s) derived from obstacle proximity or safety zone. */
   readonly maxVelocityMps?: number;
   /** Tighter force limit (N) derived from proximity to fragile objects or humans. */
@@ -168,6 +171,43 @@ export function checkConstraints(
     overrides?.maxAngularVelocityRps !== undefined ? " (dynamic envelope)" : "");
   checkLimit("contactForceThresholdN", token.constraints.contactForceThresholdN,
     context.currentContactForceNewtons, "N");
+
+  const floor = overrides?.proximityMinMeters;
+  const distance = request.physicalContext?.nearestObstacleMeters;
+  if (floor !== undefined && (distance === undefined || !Number.isFinite(distance) || distance < floor)) {
+    violations.push({
+      constraint: "proximityMinMeters", limit: floor, actual: distance ?? "missing",
+      message: `proximityMinMeters requires an observed clearance of at least ${floor}m`,
+    });
+  }
+
+  // Every bound must be supported by one unambiguous live observation.
+  if (overrides?.jointLimits?.length) {
+    const observations = request.physicalContext?.jointStates ?? [];
+    const states = new Map<string, typeof observations[number] | undefined>();
+    for (const state of observations) {
+      states.set(state.joint, states.has(state.joint) ? undefined : state);
+    }
+    for (const limit of overrides.jointLimits) {
+      const state = states.get(limit.joint);
+      for (const [field, bound, actual] of [
+        ["positionRad", limit.maxPositionRad, state?.positionRad],
+        ["velocityRps", limit.maxVelocityRps, state?.velocityRps],
+        ["effortNm", limit.maxEffortNm, state?.effortNm],
+      ] as const) {
+        if (bound === undefined) continue;
+        const constraint = `jointLimits.${limit.joint}.${field}`;
+        // Position is a signed upper bound. Speed and effort limit either direction.
+        if (actual === undefined || !Number.isFinite(actual)
+          || (field === "positionRad" ? actual : Math.abs(actual)) > bound) {
+          violations.push({
+            constraint, limit: bound, actual: actual ?? "missing or duplicate",
+            message: `${constraint} requires one observation within limit ${bound}`,
+          });
+        }
+      }
+    }
+  }
 
   // Geofence check
   if (token.constraints.geofence && context.position) {
