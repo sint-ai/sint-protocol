@@ -1,8 +1,11 @@
 # Factory demo and prototype status
 
 At `13e72e34`, the Factory Action Pack has an executable conformance fixture.
-An end-to-end factory run against a supported simulator remains
-**TBD (unverified)**. Home Assistant, Matter and health remain outside the
+On 2026-12-24 the factory dexterous-cell demo ran against the in-repo
+`sint-deterministic` simulator; see
+[factory in-repo simulator demo run](./factory-in-repo-simulator-demo-2026-12-24.md).
+Vendor simulator and live hardware runs remain **TBD (unverified)**.
+Home Assistant, Matter and health remain outside the
 supported release scope. Typed build, typecheck and tests for those three
 packages passed on 2026-12-24; see
 [consumer and health bridge verification](./consumer-health-bridge-verification-2026-12-24.md).
@@ -52,12 +55,13 @@ receipt. The [gateway restart report](./gateway-http-restart-2026-12-24.md)
 The [factory dexterous-cell demo](../guides/factory-dexterous-cell-demo.md)
 runs a software-only linked path: demonstration lineage, the in-repo
 deterministic simulator, `PolicyGateway.intercept()`, approval-gated broker
-dispatch, VLA safe-stop, and signed part-trace export. That run uses
-`sint-deterministic` evidence and an in-memory adapter. Gazebo, Isaac Sim,
-vendor simulators, a live robot or PLC pilot, and certified deployment remain
-**TBD (unverified)** or **not evidenced**. For review, record the exact
-simulator build, scene and adapter revision alongside the decisions and
-exported receipt chain.
+dispatch, VLA safe-stop, and signed part-trace export. The
+[2026-12-24 run](./factory-in-repo-simulator-demo-2026-12-24.md) used
+`@pshkv/engine-effect-simulator` 0.1.0 (`sint-deterministic`) and an
+in-memory adapter. Gazebo, Isaac Sim, vendor simulators, a live robot or PLC
+pilot, and certified deployment remain **TBD (unverified)** or **not
+evidenced**. For review, record the exact simulator build, scene and adapter
+revision alongside the decisions and exported receipt chain.
 
 ## Consumer and health prototypes
 
@@ -89,6 +93,9 @@ vendor pilot.
 ```bash
 pnpm run build
 pnpm run demo:factory-action
+pnpm run demo:factory-dexterous-cell
+pnpm run demo:industrial-pack
+pnpm --filter @pshkv/conformance-tests exec vitest run src/factory-action-demo-conformance.test.ts src/sint-industrial-pack-conformance.test.ts src/factory-dexterous-cell-demo-conformance.test.ts
 pnpm --filter @pshkv/conformance-tests exec vitest run src/authenticated-factory-evidence-conformance.test.ts
 pnpm --filter @pshkv/gate-evidence-ledger exec vitest run __tests__/factory-trace-bundle.test.ts
 pnpm --filter @pshkv/bridge-health build

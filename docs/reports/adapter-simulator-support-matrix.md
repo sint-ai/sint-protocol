@@ -2,7 +2,10 @@
 
 This inventory covers the source at `13e72e34` (December 23, 2026). The
 [factory demo and prototype report](./release-evidence-demo-prototype-status.md)
-explains which paths have been exercised together.
+explains which paths have been exercised together. The
+[2026-12-24 factory in-repo simulator run](./factory-in-repo-simulator-demo-2026-12-24.md)
+records the software-only factory demo against `sint-deterministic`. Vendor
+simulator versions and independent run results stay TBD (unverified).
 
 **Implemented** means executable code and tests exist for the stated function.
 **Partial** means a mapper, profile or prototype exists but a named integration
@@ -70,7 +73,7 @@ are **TBD (unverified)**.
 
 | Path | Version | Dependencies or target | Status and scope | Test examples |
 | --- | --- | --- | --- | --- |
-| `packages/engine-effect-simulator` | 0.1.0 | None | **Implemented**. Bounded motion, scene-aware navigation, seeded distributions and signed deterministic receipts. The software-only adapter records pass, fail and indeterminate outcomes (`a50b52e6`). | `deterministic-effect-simulator`, `seeded-navigation-distribution`, `seeded-bounded-motion-distribution`, `software-only-simulator-adapter` |
+| `packages/engine-effect-simulator` | 0.1.0 | None | **Implemented**. Bounded motion, scene-aware navigation, seeded distributions and signed deterministic receipts. The software-only adapter records pass, fail and indeterminate outcomes (`a50b52e6`). The 2026-12-24 factory dexterous-cell demo ran against this backend; see [run evidence](./factory-in-repo-simulator-demo-2026-12-24.md). | `deterministic-effect-simulator`, `seeded-navigation-distribution`, `seeded-bounded-motion-distribution`, `software-only-simulator-adapter`, `packages/conformance-tests/src/factory-dexterous-cell-demo-conformance.test.ts` |
 | `apps/simulation-server` | 0.1.0 | `@hono/node-server ^2.0.5` (locked 2.0.11), `hono ^4.12.27` (locked 4.12.31) | **Implemented**. `src/runtime.ts` constructs a deterministic worker. HTTP controls include tenant binding, quotas and optional mutual TLS. | `runtime`, `server`, `config`, `mtls` |
 | `packages/predictive-safety-client` | 0.1.0 | None | **Implemented** for HTTP simulation requests, circuit breaking, signed receipt caching and regional selection. | `http-effect-simulator`, `signed-cache`, `regional-pool` |
 | `apps/simulation-server/gazebo` | Parent 0.1.0, no separate manifest | CMake >=3.22, C++17, `gz-sim8`, Physics 7 DART plugin | **Implemented** as a standalone headless diagnostic bench. Integration with signed worker receipts remains open. | CTest runs `bench.integration.mjs` against the compiled worker |
@@ -115,7 +118,9 @@ profiles below live in `packages/bridge-ros2` 0.1.0, principally
 | `sint-industrial/adapters/` with `modbus`, `beckhoff-twincat`, `rockwell-factorytalk` and `sint-industrial/simulators/emulate3d` | **Docs-only**. Listed as planned in the manifest. | Manifest checks only. No runtime tests identified. |
 
 The pack and demo tests are
-`packages/conformance-tests/src/sint-industrial-pack-conformance.test.ts` and
-`packages/conformance-tests/src/factory-action-demo-conformance.test.ts`.
-Vendor controller builds, simulator versions used with the factory fixture
-and independent run results remain **TBD (unverified)**.
+`packages/conformance-tests/src/sint-industrial-pack-conformance.test.ts`,
+`packages/conformance-tests/src/factory-action-demo-conformance.test.ts`, and
+`packages/conformance-tests/src/factory-dexterous-cell-demo-conformance.test.ts`.
+The 2026-12-24 run used the in-repo `sint-deterministic` backend at package
+version 0.1.0. Vendor controller builds, vendor simulator versions used with
+the factory fixture, and independent run results remain **TBD (unverified)**.
