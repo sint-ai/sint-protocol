@@ -168,8 +168,10 @@ The normative implementation contract is
 - [x] package the deterministic worker as an independently runnable service
   with production auth/key validation, durable artifacts, and graceful shutdown
 - [ ] add gRPC transport only when a design partner requires it
-- [ ] implement a headless Gazebo Harmonic worker for one bounded navigation
-  action and one pick-and-place action
+- [x] implement a headless Gazebo Harmonic worker for one bounded navigation
+  action and one pick-and-place action. The fixed-world bench in
+  `apps/simulation-server/gazebo` runs four motion cases and a rejection test
+  through CTest. Its diagnostic output carries no signed evidence grade.
 - [x] create a world-snapshot adapter from ROS 2 state, transforms, maps,
   obstacles, and safety-controller state
 - [x] persist deterministic traces and canonical ROS 2 world snapshots in

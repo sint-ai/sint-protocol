@@ -24,7 +24,8 @@ export const kineticJointLimitSchema = z.object({
   maxPositionRad: z.number().optional(),
   maxVelocityRps: z.number().min(0).optional(),
   maxEffortNm: z.number().min(0).optional(),
-}).strict();
+}).strict().refine(limit => limit.maxPositionRad !== undefined || limit.maxVelocityRps !== undefined
+  || limit.maxEffortNm !== undefined, "Expected a joint limit");
 
 export const kineticTightenedConstraintsSchema = z.object({
   maxVelocityMps: z.number().min(0).optional(),
