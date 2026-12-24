@@ -8,7 +8,9 @@ still decides whether a request is allowed.
 
 `@pshkv/bridge-ros2` parses these localization sources into
 `SintRequest.physicalContext` fields (`currentPosition`, `currentHeadingDeg`,
-`localizationObservedAt`, `frameId`, and optional `localizationConfidence`):
+`localizationObservedAt`, `frameId`, optional `localizationConfidence`, and
+`localizationSource` such as `ros2-odometry`, `ros2-pose-stamped`, `ros2-tf`,
+or `ros2-tf-message`):
 
 | Message type | Parser |
 |---|---|
@@ -102,6 +104,15 @@ intercept fails closed:
 Tokens and requests that omit these spatial fields keep the previous intercept
 path. Valid T2 motion still escalates for review rather than auto-allowing.
 
+When a token requires spatial proof, intercept attaches an operator-facing
+`SpatialDecisionReceipt` to `PolicyDecision.transformations.additionalAuditFields.spatialReceipt`
+and to the `policy.evaluated` ledger event. Reviewer evidence copies the same
+object. The receipt records mission class, corridor ID, localization source,
+pose, timestamp, age, confidence, frame ID, last verified zone, occupancy,
+no-go and spacing outcomes, map adapter source, and denial or escalation
+reason codes. Missing or malformed spatial proof still fails closed. Receipts
+and signed proof records that omit these fields remain valid.
+
 ```ts
 const gateway = new PolicyGateway({
   resolveToken,
@@ -154,6 +165,12 @@ Run the pack:
 pnpm --filter @pshkv/core build
 pnpm --filter @pshkv/bridge-ros2 build
 pnpm --filter @pshkv/conformance-tests test:spatial-multi-robot
+```
+
+Operator receipt coverage:
+
+```bash
+pnpm --filter @pshkv/conformance-tests test:spatial-receipts
 ```
 
 The same cases also run with the rest of the conformance suite:

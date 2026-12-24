@@ -96,6 +96,49 @@ describe("PendingApprovals", () => {
     expect(screen.getByText("Deny")).toBeDefined();
   });
 
+  it("renders operator spatial receipt fields when present", () => {
+    const spatialRequest: ApprovalRequest = {
+      ...mockApprovalRequest,
+      reviewerEvidence: {
+        bundleHash: "sha256:" + "a".repeat(64),
+        authority: {
+          tokenId: "tok-1",
+          expiresAt: "2027-01-01T00:00:00Z",
+          resource: "ros2:///cmd_vel",
+          actions: ["publish"],
+          constraints: {},
+        },
+        requestedEffect: { paramsDigest: "sha256:" + "b".repeat(64) },
+        independentEvidence: {
+          spatialReceipt: {
+            schemaVersion: "sint.spatial-decision-receipt.v1",
+            missionClass: "casualty_evac",
+            corridorId: "evac-lane-a",
+            lastVerifiedZone: "evac-lane-a",
+            localizationSource: "ros2-odometry",
+            pose: { x: 10, y: 0, z: 0 },
+            frameId: "map",
+            localizationObservedAt: "2026-06-04T12:00:00.000000Z",
+            localizationAgeMs: 120,
+            localizationConfidence: 0.96,
+            occupancy: { outcome: "passed", occupancyCount: 1 },
+            noGo: { outcome: "passed" },
+            spacing: { outcome: "passed" },
+            corridor: { outcome: "passed", mapAdapterSource: "open-rmf-lane" },
+            decision: "escalate",
+          },
+        },
+        evaluatedBy: "PolicyGateway.intercept",
+      },
+    };
+
+    render(<PendingApprovals requests={[spatialRequest]} onResolved={vi.fn()} />, { wrapper: WithAuth });
+    fireEvent.click(screen.getByText("Independent review evidence"));
+    expect(screen.getByText("casualty_evac · evac-lane-a · zone evac-lane-a")).toBeDefined();
+    expect(screen.getByText("ros2-odometry")).toBeDefined();
+    expect(screen.getByText("open-rmf-lane")).toBeDefined();
+  });
+
   it("calls resolveApproval on approve click", async () => {
     const mockResolve = vi.fn();
 

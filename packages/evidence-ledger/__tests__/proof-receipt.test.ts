@@ -135,6 +135,63 @@ describe("verifyProofReceipt", () => {
     expect(isValid).toBe(false);
   });
 
+  it("verifies receipts for events that include spatialReceipt fields", () => {
+    const writer = new LedgerWriter();
+    const event = writer.append({
+      eventType: "policy.evaluated",
+      agentId: "a".repeat(64),
+      payload: {
+        decision: "escalate",
+        spatialReceipt: {
+          schemaVersion: "sint.spatial-decision-receipt.v1",
+          corridorId: "evac-lane-a",
+          missionClass: "casualty_evac",
+        },
+      },
+    });
+
+    const receipt = generateProofReceipt(
+      event,
+      writer.getAll(),
+      authority.publicKey,
+      (data) => sign(authority.privateKey, data),
+    );
+
+    expect(verifyProofReceipt(
+      receipt,
+      (pubKey, sig, data) => verify(pubKey, sig, data),
+    )).toBe(true);
+  });
+
+  it("still verifies a legacy receipt whose signed payload omitted later optional fields", () => {
+    const writer = new LedgerWriter();
+    const event = writer.append({
+      eventType: "policy.evaluated",
+      agentId: "a".repeat(64),
+      payload: { decision: "allow" },
+    });
+    const generatedAt = "2026-03-16T10:00:01.000000Z";
+    const receiptData = canonicalJsonStringify({
+      eventId: event.eventId,
+      eventHash: event.hash,
+      hashChain: [event.hash],
+      generatedAt,
+    });
+    const receipt = {
+      eventId: event.eventId,
+      eventHash: event.hash,
+      hashChain: [event.hash],
+      generatedAt,
+      signature: sign(authority.privateKey, receiptData),
+      signerPublicKey: authority.publicKey,
+    };
+
+    expect(verifyProofReceipt(
+      receipt,
+      (pubKey, sig, data) => verify(pubKey, sig, data),
+    )).toBe(true);
+  });
+
   it("returns false for empty hash chain", () => {
     const writer = new LedgerWriter();
     const event = writer.append({

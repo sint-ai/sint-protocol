@@ -120,6 +120,12 @@ function summarizePayload(payload: Record<string, unknown>): string {
   if (payload["action"]) parts.push(`${payload["action"]}`);
   if (payload["decision"]) parts.push(`-> ${payload["decision"]}`);
   if (payload["reason"]) parts.push(`(${payload["reason"]})`);
+  const spatial = payload["spatialReceipt"];
+  if (spatial && typeof spatial === "object") {
+    const receipt = spatial as Record<string, unknown>;
+    if (typeof receipt["corridorId"] === "string") parts.push(`corridor ${receipt["corridorId"]}`);
+    if (typeof receipt["reasonCode"] === "string") parts.push(receipt["reasonCode"]);
+  }
 
   return parts.length > 0 ? parts.join(" ") : "";
 }

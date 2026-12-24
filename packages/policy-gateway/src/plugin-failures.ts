@@ -1,6 +1,7 @@
 /** Request-scoped plugin execution, failure policy, and audit finalization. */
 import { z } from "zod";
-import { ApprovalTier, RiskTier, kineticEnvelopeResultSchema, ok, err, type Result, type PolicyDecision, type SintRequest } from "@pshkv/core";
+import { ApprovalTier, RiskTier, kineticEnvelopeResultSchema, ok, err, type Result, type PolicyDecision, type SintRequest, type SpatialDecisionReceipt } from "@pshkv/core";
+import { attachSpatialReceiptToDecision, stampSpatialDecisionReceipt } from "./spatial-decision-receipt.js";
 
 export type AdvisoryPluginSeat = "goalHijack.analyze" | "memoryIntegrity.check" | "csml.evaluateAgent" | "argInjection.analyze";
 export type PluginFailurePolicy = "deny" | "advisory";
@@ -87,6 +88,7 @@ export class PluginFailureScope {
   readonly failures: PluginFailure[] = [];
   private readonly events: AuditEvent[] = [];
   private evaluationDetails: Record<string, unknown> = {};
+  private spatialReceipt: SpatialDecisionReceipt | undefined;
   private readonly checks: { seat: string; status: "success" | "failed" }[] = [];
   private readonly timeoutMs: number;
   constructor(
@@ -98,6 +100,14 @@ export class PluginFailureScope {
   emit(eventType: string, agentId: string, tokenId: string | undefined, payload: Record<string, unknown>): void {
     if (eventType === "policy.evaluated") { this.evaluationDetails = { ...this.evaluationDetails, ...payload }; return; } // One final, accurate decision record, including early returns.
     this.events.push({ eventType, agentId, tokenId, payload: { ...payload, requestId: this.request.requestId } });
+  }
+
+  setSpatialReceipt(receipt: SpatialDecisionReceipt | undefined): void {
+    this.spatialReceipt = receipt;
+  }
+
+  getSpatialReceipt(): SpatialDecisionReceipt | undefined {
+    return this.spatialReceipt;
   }
 
   private failure(seat: string, kind: PluginFailureKind): PluginFailure {
@@ -200,11 +210,18 @@ export class PluginFailureScope {
     if (replicate) {
       for (const event of [...this.events, {
         eventType: "policy.evaluated", agentId: this.request.agentId, tokenId: this.request.tokenId,
-        payload: { requestId: this.request.requestId, decision: decision.action, tier: decision.assignedTier, risk: decision.assignedRisk },
+        payload: {
+          requestId: this.request.requestId, decision: decision.action, tier: decision.assignedTier, risk: decision.assignedRisk,
+          ...(this.spatialReceipt ? { spatialReceipt: stampSpatialDecisionReceipt(this.spatialReceipt, decision) } : {}),
+        },
       }]) await this.run("edge.replicateEvidenceEvent", () => replicate(event));
     }
     const auditStatus = append ? "recorded" : "not_configured";
+    decision = attachSpatialReceiptToDecision(decision, this.spatialReceipt);
     decision = this.decorate(decision, auditStatus);
+    const stampedReceipt = this.spatialReceipt
+      ? stampSpatialDecisionReceipt(this.spatialReceipt, decision)
+      : undefined;
     const failureEvents: AuditEvent[] = this.failures.map(failure => ({
       eventType: "policy.plugin.failed", agentId: this.request.agentId, tokenId: this.request.tokenId,
       payload: { ...failure, decision: decision.action, assignedTier: decision.assignedTier },
@@ -214,14 +231,18 @@ export class PluginFailureScope {
       payload: { ...this.evaluationDetails, authorizationPendingAudit: Boolean(append), authorizationPendingPostChecks: Boolean(afterAudit && decision.action === "allow"), requestId: this.request.requestId, decision: decision.action, tier: decision.assignedTier,
         risk: decision.assignedRisk, policyViolated: decision.denial?.policyViolated,
         pluginFailures: decision.transformations?.additionalAuditFields?.["pluginFailures"] ?? [],
-        pluginChecks: this.checks.map(value => ({ ...value })), auditStatus },
+        pluginChecks: this.checks.map(value => ({ ...value })), auditStatus,
+        ...(stampedReceipt ? { spatialReceipt: stampedReceipt } : {}) },
     };
     if (append) {
       for (const event of [...this.events, ...failureEvents, evaluated]) {
         const result = await this.run("audit.append", () => append(event));
         if (!result.ok) {
           const denied = this.deny(result.error, decision);
-          return this.decorate({ ...denied, denial: decision.action === "deny" ? decision.denial : { policyViolated: "AUDIT_UNAVAILABLE", reason: "Required evidence ledger append did not complete" } }, "unavailable");
+          return attachSpatialReceiptToDecision(
+            this.decorate({ ...denied, denial: decision.action === "deny" ? decision.denial : { policyViolated: "AUDIT_UNAVAILABLE", reason: "Required evidence ledger append did not complete" } }, "unavailable"),
+            this.spatialReceipt,
+          );
         }
       }
     }
@@ -243,7 +264,9 @@ export class PluginFailureScope {
         });
         if (append) for (const event of corrections) {
           const result = await this.run("audit.append", () => append(event));
-          if (!result.ok) return this.decorate(decision, "unavailable");
+          if (!result.ok) {
+            return attachSpatialReceiptToDecision(this.decorate(decision, "unavailable"), this.spatialReceipt);
+          }
         }
       }
     }

@@ -90,6 +90,7 @@ const REQUEST_SCHEMA: JsonSchemaDoc = {
         localizationConfidence: { type: "number", minimum: 0, maximum: 1 },
         localizationObservedAt: { type: "string", format: "date-time" },
         frameId: { type: "string" },
+        localizationSource: { type: "string" },
       },
       additionalProperties: false,
     },

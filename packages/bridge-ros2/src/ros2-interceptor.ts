@@ -269,6 +269,9 @@ function mergePhysicalContext(
           ...(spatial.localizationConfidence !== undefined
             ? { localizationConfidence: spatial.localizationConfidence }
             : {}),
+          ...(spatial.localizationSource !== undefined
+            ? { localizationSource: spatial.localizationSource }
+            : {}),
         }
       : {}),
   };

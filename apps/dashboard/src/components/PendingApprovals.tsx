@@ -26,6 +26,76 @@ function tierColor(tier: string): string {
   return TIER_COLORS[tier] ?? "var(--text-muted)";
 }
 
+function SpatialReceiptFields({
+  receipt,
+}: {
+  receipt: NonNullable<NonNullable<ApprovalRequest["reviewerEvidence"]>["independentEvidence"]["spatialReceipt"]>;
+}) {
+  return (
+    <>
+      <div className="approval-field">
+        <span className="field-label">Spatial receipt</span>
+        <span className="field-value">
+          {[
+            receipt.missionClass,
+            receipt.corridorId,
+            receipt.lastVerifiedZone ? `zone ${receipt.lastVerifiedZone}` : undefined,
+          ].filter(Boolean).join(" · ") || "recorded"}
+        </span>
+      </div>
+      {receipt.localizationSource && (
+        <div className="approval-field">
+          <span className="field-label">Localization source</span>
+          <span className="field-value">{receipt.localizationSource}</span>
+        </div>
+      )}
+      {receipt.pose && (
+        <div className="approval-field">
+          <span className="field-label">Pose</span>
+          <code className="field-value">
+            {receipt.pose.x}, {receipt.pose.y}, {receipt.pose.z}
+            {receipt.frameId ? ` (${receipt.frameId})` : ""}
+          </code>
+        </div>
+      )}
+      {(receipt.localizationObservedAt || receipt.localizationAgeMs !== undefined) && (
+        <div className="approval-field">
+          <span className="field-label">Localization</span>
+          <span className="field-value">
+            {receipt.localizationObservedAt ?? "timestamp missing"}
+            {receipt.localizationAgeMs !== undefined ? ` · ${receipt.localizationAgeMs} ms` : ""}
+            {receipt.localizationConfidence !== undefined ? ` · confidence ${receipt.localizationConfidence}` : ""}
+          </span>
+        </div>
+      )}
+      {receipt.corridor?.mapAdapterSource && (
+        <div className="approval-field">
+          <span className="field-label">Map adapter</span>
+          <span className="field-value">{receipt.corridor.mapAdapterSource}</span>
+        </div>
+      )}
+      {(receipt.occupancy?.outcome || receipt.noGo?.outcome || receipt.spacing?.outcome) && (
+        <div className="approval-field">
+          <span className="field-label">Spatial checks</span>
+          <span className="field-value">
+            occupancy {receipt.occupancy?.outcome ?? "n/a"}
+            {" · "}
+            no-go {receipt.noGo?.outcome ?? "n/a"}
+            {" · "}
+            spacing {receipt.spacing?.outcome ?? "n/a"}
+          </span>
+        </div>
+      )}
+      {receipt.reasonCode && (
+        <div className="approval-field">
+          <span className="field-label">Reason code</span>
+          <code className="field-value">{receipt.reasonCode}</code>
+        </div>
+      )}
+    </>
+  );
+}
+
 function timeRemaining(expiresAt: string): string {
   const ms = new Date(expiresAt).getTime() - Date.now();
   if (ms <= 0) return "expired";
@@ -138,6 +208,9 @@ export function PendingApprovals({ requests, onResolved }: PendingApprovalsProps
                     <span className="field-label">Evidence bundle</span>
                     <code className="field-value">{req.reviewerEvidence.bundleHash}</code>
                   </div>
+                  {req.reviewerEvidence.independentEvidence.spatialReceipt && (
+                    <SpatialReceiptFields receipt={req.reviewerEvidence.independentEvidence.spatialReceipt} />
+                  )}
                 </details>
               )}
             </div>

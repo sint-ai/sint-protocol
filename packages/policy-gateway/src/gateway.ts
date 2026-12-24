@@ -33,6 +33,7 @@ import {
   type KineticEnvelopePlugin,
   type KineticTightenedConstraints,
   type SupervisionLevel,
+  type SpatialDecisionReceipt,
 } from "@pshkv/core";
 import {
   hashSha256,
@@ -42,6 +43,13 @@ import {
 } from "@pshkv/gate-capability-tokens";
 import { nowISO8601 } from "@pshkv/gate-capability-tokens";
 import { PluginFailureScope, type PluginFailureOptions } from "./plugin-failures.js";
+import {
+  draftSpatialDecisionReceipt,
+  freezeSpatialDecisionReceipt,
+  mapAdapterSourceFromVerifierRef,
+  shouldRecordSpatialReceipt,
+  type SpatialReceiptDraft,
+} from "./spatial-decision-receipt.js";
 import {
   evaluateSpatialCorridorOccupancy,
   findNoGoViolation,
@@ -953,6 +961,7 @@ export class PolicyGateway {
           { requestId, timestamp },
         ), spatialDecision => {
         if (spatialDecision) {
+          this.recordSpatialReceipt(failures, request, token, undefined, true);
           failures.emit("policy.evaluated", request.agentId, request.tokenId, {
             decision: spatialDecision.action,
             tier: spatialDecision.assignedTier,
@@ -1036,6 +1045,7 @@ export class PolicyGateway {
     if (token.executionEnvelope?.corridorId) {
       const reqCorridor = request.executionContext?.preapprovedCorridor;
       if (!reqCorridor || reqCorridor.corridorId !== token.executionEnvelope.corridorId) {
+        this.recordSpatialReceipt(failures, request, token);
         return this.deny(
           requestId,
           timestamp,
@@ -1048,6 +1058,7 @@ export class PolicyGateway {
         : undefined;
       const reqExp = new Date(reqCorridor.expiresAt).getTime();
       if (Number.isFinite(reqExp) && reqExp <= Date.now()) {
+        this.recordSpatialReceipt(failures, request, token);
         return this.deny(
           requestId,
           timestamp,
@@ -1056,6 +1067,7 @@ export class PolicyGateway {
         );
       }
       if (tokenExp !== undefined && Number.isFinite(tokenExp) && reqExp > tokenExp) {
+        this.recordSpatialReceipt(failures, request, token);
         return this.deny(
           requestId,
           timestamp,
@@ -1072,6 +1084,9 @@ export class PolicyGateway {
       timestamp,
       failures,
     );
+    if (shouldRecordSpatialReceipt(request, token) && !failures.getSpatialReceipt()) {
+      this.recordSpatialReceipt(failures, request, token);
+    }
     if (spatialMissionDecision) {
       return spatialMissionDecision;
     }
@@ -2102,6 +2117,49 @@ export class PolicyGateway {
     };
   }
 
+  private recordSpatialReceipt(
+    failures: PluginFailureScope,
+    request: SintRequest,
+    token: SintCapabilityToken,
+    patch?: (draft: SpatialReceiptDraft) => void,
+    force = false,
+  ): SpatialDecisionReceipt | undefined {
+    if (!force && !shouldRecordSpatialReceipt(request, token) && !failures.getSpatialReceipt()) {
+      return undefined;
+    }
+    const current = failures.getSpatialReceipt();
+    const draft: SpatialReceiptDraft = current
+      ? {
+          missionClass: current.missionClass,
+          corridorId: current.corridorId,
+          lastVerifiedZone: current.lastVerifiedZone,
+          localizationSource: current.localizationSource,
+          pose: current.pose ? { ...current.pose } : undefined,
+          headingDeg: current.headingDeg,
+          localizationObservedAt: current.localizationObservedAt,
+          localizationAgeMs: current.localizationAgeMs,
+          localizationConfidence: current.localizationConfidence,
+          frameId: current.frameId,
+          occupancy: current.occupancy,
+          noGo: current.noGo,
+          spacing: current.spacing,
+          corridor: current.corridor,
+        }
+      : draftSpatialDecisionReceipt(request, token);
+    patch?.(draft);
+    const receipt = freezeSpatialDecisionReceipt(draft);
+    failures.setSpatialReceipt(receipt);
+    return receipt;
+  }
+
+  private spatialEventPayload(
+    failures: PluginFailureScope,
+    payload: Record<string, unknown>,
+  ): Record<string, unknown> {
+    const receipt = failures.getSpatialReceipt();
+    return receipt ? { ...payload, spatialReceipt: receipt } : payload;
+  }
+
   private async evaluateSpatialMissionEnvelope(
     request: SintRequest,
     token: SintCapabilityToken,
@@ -2114,8 +2172,13 @@ export class PolicyGateway {
       return undefined;
     }
 
+    if (shouldRecordSpatialReceipt(request, token)) {
+      this.recordSpatialReceipt(failures, request, token);
+    }
+
     const corridor = request.executionContext?.preapprovedCorridor;
     if (envelope.missionType && corridor?.missionType !== envelope.missionType) {
+      this.recordSpatialReceipt(failures, request, token);
       return this.deny(
         requestId,
         timestamp,
@@ -2136,6 +2199,7 @@ export class PolicyGateway {
 
     const physical = request.physicalContext;
     if (!physical?.currentPosition) {
+      this.recordSpatialReceipt(failures, request, token);
       return this.deny(
         requestId,
         timestamp,
@@ -2145,6 +2209,7 @@ export class PolicyGateway {
     }
 
     if (!isFinitePoint(physical.currentPosition)) {
+      this.recordSpatialReceipt(failures, request, token);
       return this.deny(
         requestId,
         timestamp,
@@ -2157,6 +2222,7 @@ export class PolicyGateway {
       physical.currentHeadingDeg !== undefined
       && !Number.isFinite(physical.currentHeadingDeg)
     ) {
+      this.recordSpatialReceipt(failures, request, token);
       return this.deny(
         requestId,
         timestamp,
@@ -2173,6 +2239,7 @@ export class PolicyGateway {
         || physical.localizationConfidence > 1
       )
     ) {
+      this.recordSpatialReceipt(failures, request, token);
       return this.deny(
         requestId,
         timestamp,
@@ -2182,6 +2249,7 @@ export class PolicyGateway {
     }
 
     if (envelope.frameId && physical.frameId !== envelope.frameId) {
+      this.recordSpatialReceipt(failures, request, token);
       return this.deny(
         requestId,
         timestamp,
@@ -2193,6 +2261,7 @@ export class PolicyGateway {
     if (envelope.minLocalizationConfidence !== undefined) {
       const confidence = physical.localizationConfidence;
       if (confidence === undefined || confidence < envelope.minLocalizationConfidence) {
+        this.recordSpatialReceipt(failures, request, token);
         return this.deny(
           requestId,
           timestamp,
@@ -2204,6 +2273,7 @@ export class PolicyGateway {
 
     if (envelope.maxLocalizationAgeMs !== undefined) {
       if (!physical.localizationObservedAt) {
+        this.recordSpatialReceipt(failures, request, token);
         return this.deny(
           requestId,
           timestamp,
@@ -2213,6 +2283,7 @@ export class PolicyGateway {
       }
       const observedAtMs = new Date(physical.localizationObservedAt).getTime();
       if (!Number.isFinite(observedAtMs) || Date.now() - observedAtMs > envelope.maxLocalizationAgeMs) {
+        this.recordSpatialReceipt(failures, request, token);
         return this.deny(
           requestId,
           timestamp,
@@ -2223,6 +2294,7 @@ export class PolicyGateway {
     } else if (physical.localizationObservedAt !== undefined) {
       const observedAtMs = new Date(physical.localizationObservedAt).getTime();
       if (!Number.isFinite(observedAtMs)) {
+        this.recordSpatialReceipt(failures, request, token);
         return this.deny(
           requestId,
           timestamp,
@@ -2238,12 +2310,20 @@ export class PolicyGateway {
         envelope.noGoZones ?? [],
       );
       if (violatedZone) {
-        failures.emit("policy.spatial.corridor_violation", request.agentId, request.tokenId, {
+        const violatedZoneIndex = (envelope.noGoZones ?? []).indexOf(violatedZone);
+        this.recordSpatialReceipt(failures, request, token, (draft) => {
+          draft.noGo = {
+            outcome: "failed",
+            ...(violatedZoneIndex >= 0 ? { violatedZoneIndex } : {}),
+          };
+          draft.lastVerifiedZone = violatedZoneIndex >= 0 ? `no-go:${violatedZoneIndex}` : "no-go";
+        });
+        failures.emit("policy.spatial.corridor_violation", request.agentId, request.tokenId, this.spatialEventPayload(failures, {
           corridorId: envelope.corridorId,
           missionType: envelope.missionType,
           reason: "position inside no-go zone",
           noGoZone: violatedZone,
-        });
+        }));
         return this.deny(
           requestId,
           timestamp,
@@ -2251,6 +2331,9 @@ export class PolicyGateway {
           "Position is inside a token no-go zone",
         );
       }
+      this.recordSpatialReceipt(failures, request, token, (draft) => {
+        draft.noGo = { outcome: "passed" };
+      });
     }
 
     const needsCorridorVerification =
@@ -2263,6 +2346,9 @@ export class PolicyGateway {
 
     if (needsCorridorVerification) {
       if (!this.config.spatialCorridorVerifier) {
+        this.recordSpatialReceipt(failures, request, token, (draft) => {
+          draft.corridor = { outcome: "failed", reason: "Spatial corridor verifier is required" };
+        });
         return this.deny(
           requestId,
           timestamp,
@@ -2273,11 +2359,32 @@ export class PolicyGateway {
 
       const checkedCorridor = await failures.run("spatialCorridor.verify", () =>
         this.config.spatialCorridorVerifier!.verifyCorridor(request, token));
-      if (!checkedCorridor.ok) return failures.deny(checkedCorridor.error);
+      if (!checkedCorridor.ok) {
+        this.recordSpatialReceipt(failures, request, token, (draft) => {
+          draft.corridor = { outcome: "failed", reason: "Spatial corridor verifier failed" };
+        });
+        return failures.deny(checkedCorridor.error);
+      }
       const corridorResult = checkedCorridor.value;
+      const mapAdapterSource = mapAdapterSourceFromVerifierRef(corridorResult.verifierRef);
 
       if (!corridorResult.verified || corridorResult.insideCorridor === false) {
-        failures.emit("policy.spatial.corridor_violation", request.agentId, request.tokenId, {
+        this.recordSpatialReceipt(failures, request, token, (draft) => {
+          draft.corridor = {
+            outcome: "failed",
+            ...(corridorResult.verifierRef !== undefined ? { verifierRef: corridorResult.verifierRef } : {}),
+            ...(mapAdapterSource !== undefined ? { mapAdapterSource } : {}),
+            ...(corridorResult.insideCorridor !== undefined ? { insideCorridor: corridorResult.insideCorridor } : {}),
+            ...(corridorResult.lateralDeviationMeters !== undefined
+              ? { lateralDeviationMeters: corridorResult.lateralDeviationMeters }
+              : {}),
+            ...(corridorResult.headingDeviationDeg !== undefined
+              ? { headingDeviationDeg: corridorResult.headingDeviationDeg }
+              : {}),
+            ...(corridorResult.reason !== undefined ? { reason: corridorResult.reason } : {}),
+          };
+        });
+        failures.emit("policy.spatial.corridor_violation", request.agentId, request.tokenId, this.spatialEventPayload(failures, {
           corridorId: envelope.corridorId,
           missionType: envelope.missionType,
           verifierRef: corridorResult.verifierRef,
@@ -2285,7 +2392,7 @@ export class PolicyGateway {
           insideCorridor: corridorResult.insideCorridor,
           lateralDeviationMeters: corridorResult.lateralDeviationMeters,
           headingDeviationDeg: corridorResult.headingDeviationDeg,
-        });
+        }));
         return this.deny(
           requestId,
           timestamp,
@@ -2299,13 +2406,23 @@ export class PolicyGateway {
         && corridorResult.lateralDeviationMeters !== undefined
         && corridorResult.lateralDeviationMeters > envelope.maxDeviationMeters
       ) {
-        failures.emit("policy.spatial.corridor_violation", request.agentId, request.tokenId, {
+        this.recordSpatialReceipt(failures, request, token, (draft) => {
+          draft.corridor = {
+            outcome: "failed",
+            ...(corridorResult.verifierRef !== undefined ? { verifierRef: corridorResult.verifierRef } : {}),
+            ...(mapAdapterSource !== undefined ? { mapAdapterSource } : {}),
+            insideCorridor: true,
+            lateralDeviationMeters: corridorResult.lateralDeviationMeters,
+            reason: `Lateral deviation ${corridorResult.lateralDeviationMeters}m exceeds limit ${envelope.maxDeviationMeters}m`,
+          };
+        });
+        failures.emit("policy.spatial.corridor_violation", request.agentId, request.tokenId, this.spatialEventPayload(failures, {
           corridorId: envelope.corridorId,
           missionType: envelope.missionType,
           verifierRef: corridorResult.verifierRef,
           lateralDeviationMeters: corridorResult.lateralDeviationMeters,
           maxDeviationMeters: envelope.maxDeviationMeters,
-        });
+        }));
         return this.deny(
           requestId,
           timestamp,
@@ -2319,13 +2436,23 @@ export class PolicyGateway {
         && corridorResult.headingDeviationDeg !== undefined
         && corridorResult.headingDeviationDeg > envelope.maxHeadingDeviationDeg
       ) {
-        failures.emit("policy.spatial.corridor_violation", request.agentId, request.tokenId, {
+        this.recordSpatialReceipt(failures, request, token, (draft) => {
+          draft.corridor = {
+            outcome: "failed",
+            ...(corridorResult.verifierRef !== undefined ? { verifierRef: corridorResult.verifierRef } : {}),
+            ...(mapAdapterSource !== undefined ? { mapAdapterSource } : {}),
+            insideCorridor: true,
+            headingDeviationDeg: corridorResult.headingDeviationDeg,
+            reason: `Heading deviation ${corridorResult.headingDeviationDeg}deg exceeds limit ${envelope.maxHeadingDeviationDeg}deg`,
+          };
+        });
+        failures.emit("policy.spatial.corridor_violation", request.agentId, request.tokenId, this.spatialEventPayload(failures, {
           corridorId: envelope.corridorId,
           missionType: envelope.missionType,
           verifierRef: corridorResult.verifierRef,
           headingDeviationDeg: corridorResult.headingDeviationDeg,
           maxHeadingDeviationDeg: envelope.maxHeadingDeviationDeg,
-        });
+        }));
         return this.deny(
           requestId,
           timestamp,
@@ -2334,18 +2461,36 @@ export class PolicyGateway {
         );
       }
 
-      failures.emit("policy.spatial.corridor_verified", request.agentId, request.tokenId, {
+      this.recordSpatialReceipt(failures, request, token, (draft) => {
+        draft.corridor = {
+          outcome: "passed",
+          ...(corridorResult.verifierRef !== undefined ? { verifierRef: corridorResult.verifierRef } : {}),
+          ...(mapAdapterSource !== undefined ? { mapAdapterSource } : {}),
+          insideCorridor: corridorResult.insideCorridor ?? true,
+          ...(corridorResult.lateralDeviationMeters !== undefined
+            ? { lateralDeviationMeters: corridorResult.lateralDeviationMeters }
+            : {}),
+          ...(corridorResult.headingDeviationDeg !== undefined
+            ? { headingDeviationDeg: corridorResult.headingDeviationDeg }
+            : {}),
+        };
+        if (envelope.corridorId) draft.lastVerifiedZone = envelope.corridorId;
+      });
+      failures.emit("policy.spatial.corridor_verified", request.agentId, request.tokenId, this.spatialEventPayload(failures, {
         corridorId: envelope.corridorId,
         missionType: envelope.missionType,
         verifierRef: corridorResult.verifierRef,
         lateralDeviationMeters: corridorResult.lateralDeviationMeters,
         headingDeviationDeg: corridorResult.headingDeviationDeg,
-      });
+      }));
     }
 
     if (occupancyRequired) {
       const corridorId = envelope.corridorId ?? corridor?.corridorId;
       if (!corridorId) {
+        this.recordSpatialReceipt(failures, request, token, (draft) => {
+          draft.occupancy = { outcome: "failed", reason: "Occupancy checks require a corridorId" };
+        });
         return this.deny(
           requestId,
           timestamp,
@@ -2354,6 +2499,16 @@ export class PolicyGateway {
         );
       }
       if (request.executionContext?.corridorOccupants === undefined) {
+        this.recordSpatialReceipt(failures, request, token, (draft) => {
+          draft.occupancy = {
+            outcome: "failed",
+            reason: "Corridor occupancy snapshot is required for this token envelope",
+            ...(envelope.maxRobotsPerZone !== undefined ? { maxRobotsPerZone: envelope.maxRobotsPerZone } : {}),
+            ...(envelope.minConvoySpacingMeters !== undefined
+              ? { minConvoySpacingMeters: envelope.minConvoySpacingMeters }
+              : {}),
+          };
+        });
         return this.deny(
           requestId,
           timestamp,
@@ -2367,6 +2522,10 @@ export class PolicyGateway {
         token.constraints.geofence,
       );
       if (!geometry.ok) {
+        this.recordSpatialReceipt(failures, request, token, (draft) => {
+          draft.occupancy = { outcome: "failed", reason: geometry.reason };
+          draft.corridor = { outcome: "failed", reason: geometry.reason };
+        });
         return this.deny(
           requestId,
           timestamp,
@@ -2379,12 +2538,22 @@ export class PolicyGateway {
         { x: physical.currentPosition.x, y: physical.currentPosition.y },
         geometry.polygon,
       )) {
-        failures.emit("policy.spatial.corridor_violation", request.agentId, request.tokenId, {
+        const mapAdapterSource = mapAdapterSourceFromVerifierRef(geometry.verifierRef);
+        this.recordSpatialReceipt(failures, request, token, (draft) => {
+          draft.corridor = {
+            outcome: "failed",
+            verifierRef: geometry.verifierRef,
+            ...(mapAdapterSource !== undefined ? { mapAdapterSource } : {}),
+            insideCorridor: false,
+            reason: "position outside corridor polygon",
+          };
+        });
+        failures.emit("policy.spatial.corridor_violation", request.agentId, request.tokenId, this.spatialEventPayload(failures, {
           corridorId,
           missionType: envelope.missionType,
           reason: "position outside corridor polygon",
           verifierRef: geometry.verifierRef,
-        });
+        }));
         return this.deny(
           requestId,
           timestamp,
@@ -2405,8 +2574,40 @@ export class PolicyGateway {
           y: physical.currentPosition.y,
         },
       });
+      const spacingFailed = occupancy.allowed === false
+        && envelope.minConvoySpacingMeters !== undefined
+        && (occupancy.reason ?? "").includes("spacing");
       if (!occupancy.allowed) {
-        failures.emit("policy.spatial.corridor_violation", request.agentId, request.tokenId, {
+        const mapAdapterSource = mapAdapterSourceFromVerifierRef(geometry.verifierRef);
+        this.recordSpatialReceipt(failures, request, token, (draft) => {
+          draft.occupancy = {
+            outcome: "failed",
+            occupancyCount: occupancy.occupancyCount,
+            occupantIds: occupancy.occupantIds,
+            ...(envelope.maxRobotsPerZone !== undefined ? { maxRobotsPerZone: envelope.maxRobotsPerZone } : {}),
+            ...(envelope.minConvoySpacingMeters !== undefined
+              ? { minConvoySpacingMeters: envelope.minConvoySpacingMeters }
+              : {}),
+            ...(occupancy.reason !== undefined ? { reason: occupancy.reason } : {}),
+          };
+          draft.spacing = {
+            outcome: envelope.minConvoySpacingMeters === undefined
+              ? "not_required"
+              : spacingFailed ? "failed" : "passed",
+            ...(envelope.minConvoySpacingMeters !== undefined
+              ? { minConvoySpacingMeters: envelope.minConvoySpacingMeters }
+              : {}),
+            ...(spacingFailed && occupancy.reason !== undefined ? { reason: occupancy.reason } : {}),
+          };
+          draft.corridor = {
+            outcome: draft.corridor?.outcome === "passed" ? "passed" : "passed",
+            verifierRef: geometry.verifierRef,
+            ...(mapAdapterSource !== undefined ? { mapAdapterSource } : {}),
+            insideCorridor: true,
+          };
+          draft.lastVerifiedZone = corridorId;
+        });
+        failures.emit("policy.spatial.corridor_violation", request.agentId, request.tokenId, this.spatialEventPayload(failures, {
           corridorId,
           missionType: envelope.missionType,
           reason: occupancy.reason,
@@ -2414,7 +2615,7 @@ export class PolicyGateway {
           occupantIds: occupancy.occupantIds,
           maxRobotsPerZone: envelope.maxRobotsPerZone,
           minConvoySpacingMeters: envelope.minConvoySpacingMeters,
-        });
+        }));
         return this.deny(
           requestId,
           timestamp,
@@ -2423,15 +2624,51 @@ export class PolicyGateway {
         );
       }
 
-      failures.emit("policy.spatial.corridor_verified", request.agentId, request.tokenId, {
+      const mapAdapterSource = mapAdapterSourceFromVerifierRef(geometry.verifierRef);
+      this.recordSpatialReceipt(failures, request, token, (draft) => {
+        draft.occupancy = {
+          outcome: "passed",
+          occupancyCount: occupancy.occupancyCount,
+          occupantIds: occupancy.occupantIds,
+          ...(envelope.maxRobotsPerZone !== undefined ? { maxRobotsPerZone: envelope.maxRobotsPerZone } : {}),
+          ...(envelope.minConvoySpacingMeters !== undefined
+            ? { minConvoySpacingMeters: envelope.minConvoySpacingMeters }
+            : {}),
+        };
+        draft.spacing = {
+          outcome: envelope.minConvoySpacingMeters !== undefined ? "passed" : "not_required",
+          ...(envelope.minConvoySpacingMeters !== undefined
+            ? { minConvoySpacingMeters: envelope.minConvoySpacingMeters }
+            : {}),
+        };
+        draft.corridor = {
+          outcome: "passed",
+          verifierRef: geometry.verifierRef,
+          ...(mapAdapterSource !== undefined ? { mapAdapterSource } : {}),
+          insideCorridor: true,
+          ...(draft.corridor?.lateralDeviationMeters !== undefined
+            ? { lateralDeviationMeters: draft.corridor.lateralDeviationMeters }
+            : {}),
+          ...(draft.corridor?.headingDeviationDeg !== undefined
+            ? { headingDeviationDeg: draft.corridor.headingDeviationDeg }
+            : {}),
+        };
+        draft.lastVerifiedZone = corridorId;
+      });
+      failures.emit("policy.spatial.corridor_verified", request.agentId, request.tokenId, this.spatialEventPayload(failures, {
         corridorId,
         missionType: envelope.missionType,
         occupancyCount: occupancy.occupancyCount,
         occupantIds: occupancy.occupantIds,
         verifierRef: geometry.verifierRef,
-      });
+      }));
     }
 
+    this.recordSpatialReceipt(failures, request, token, (draft) => {
+      if (envelope.corridorId && !draft.lastVerifiedZone) {
+        draft.lastVerifiedZone = envelope.corridorId;
+      }
+    });
     return undefined;
   }
 

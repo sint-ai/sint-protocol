@@ -106,6 +106,7 @@ describe("PolicyGateway spatial corridor intercept", () => {
         localizationConfidence: 0.96,
         localizationObservedAt: nowISO(),
         frameId: "map",
+        localizationSource: "ros2-odometry",
       },
       executionContext: {
         preapprovedCorridor: {
@@ -153,6 +154,27 @@ describe("PolicyGateway spatial corridor intercept", () => {
     expect(
       emitSpy.mock.calls.some((call) => call[0]?.eventType === "policy.spatial.corridor_verified"),
     ).toBe(true);
+    const receipt = decision.transformations?.additionalAuditFields?.["spatialReceipt"] as Record<string, unknown>;
+    expect(receipt?.["schemaVersion"]).toBe("sint.spatial-decision-receipt.v1");
+    expect(receipt?.["corridorId"]).toBe(CORRIDOR_ID);
+    expect(receipt?.["missionClass"]).toBe("casualty_evac");
+    expect(receipt?.["frameId"]).toBe("map");
+    expect(receipt?.["localizationConfidence"]).toBe(0.96);
+    expect(receipt?.["localizationSource"]).toBe("ros2-odometry");
+    expect(receipt?.["pose"]).toEqual({ x: 10, y: 0, z: 0 });
+    expect(typeof receipt?.["localizationAgeMs"]).toBe("number");
+    expect((receipt?.["corridor"] as { mapAdapterSource?: string }).mapAdapterSource).toBe("geojson-corridor");
+    expect(receipt?.["lastVerifiedZone"]).toBe(CORRIDOR_ID);
+    expect(receipt?.["decision"]).toBe("escalate");
+    expect((receipt?.["occupancy"] as { outcome: string }).outcome).toBe("passed");
+    expect((receipt?.["noGo"] as { outcome: string }).outcome).toBe("passed");
+    expect((receipt?.["spacing"] as { outcome: string }).outcome).toBe("passed");
+    const evaluated = emitSpy.mock.calls.find((call) => call[0]?.eventType === "policy.evaluated")?.[0];
+    expect(evaluated?.payload?.spatialReceipt).toMatchObject({
+      corridorId: CORRIDOR_ID,
+      missionClass: "casualty_evac",
+      decision: "escalate",
+    });
   });
 
   it("denies a pose outside the authorized corridor", async () => {
@@ -199,6 +221,12 @@ describe("PolicyGateway spatial corridor intercept", () => {
 
     expect(decision.action).toBe("deny");
     expect(decision.denial?.policyViolated).toBe("SPATIAL_NO_GO_ZONE");
+    const receipt = decision.transformations?.additionalAuditFields?.["spatialReceipt"] as {
+      reasonCode?: string;
+      noGo?: { outcome: string };
+    };
+    expect(receipt.reasonCode).toBe("SPATIAL_NO_GO_ZONE");
+    expect(receipt.noGo?.outcome).toBe("failed");
   });
 
   it("denies when corridor occupancy exceeds maxRobotsPerZone", async () => {
@@ -229,6 +257,13 @@ describe("PolicyGateway spatial corridor intercept", () => {
 
     expect(decision.action).toBe("deny");
     expect(decision.denial?.policyViolated).toBe("SPATIAL_CORRIDOR_OCCUPANCY");
+    const receipt = decision.transformations?.additionalAuditFields?.["spatialReceipt"] as {
+      occupancy?: { outcome: string; occupancyCount?: number };
+      reasonCode?: string;
+    };
+    expect(receipt.reasonCode).toBe("SPATIAL_CORRIDOR_OCCUPANCY");
+    expect(receipt.occupancy?.outcome).toBe("failed");
+    expect(receipt.occupancy?.occupancyCount).toBeGreaterThan(1);
   });
 
   it("denies when convoy spacing is below the token minimum", async () => {
@@ -259,6 +294,12 @@ describe("PolicyGateway spatial corridor intercept", () => {
 
     expect(decision.action).toBe("deny");
     expect(decision.denial?.policyViolated).toBe("SPATIAL_CORRIDOR_OCCUPANCY");
+    const receipt = decision.transformations?.additionalAuditFields?.["spatialReceipt"] as {
+      spacing?: { outcome: string };
+      reasonCode?: string;
+    };
+    expect(receipt.reasonCode).toBe("SPATIAL_CORRIDOR_OCCUPANCY");
+    expect(receipt.spacing?.outcome).toBe("failed");
   });
 
   it("fails closed when localization is missing for a spatial corridor token", async () => {
@@ -269,6 +310,12 @@ describe("PolicyGateway spatial corridor intercept", () => {
 
     expect(decision.action).toBe("deny");
     expect(decision.denial?.policyViolated).toBe("SPATIAL_PROOF_REQUIRED");
+    const receipt = decision.transformations?.additionalAuditFields?.["spatialReceipt"] as {
+      reasonCode?: string;
+      pose?: unknown;
+    };
+    expect(receipt.reasonCode).toBe("SPATIAL_PROOF_REQUIRED");
+    expect(receipt.pose).toBeUndefined();
   });
 
   it("fails closed when localization confidence is too low", async () => {
@@ -351,6 +398,7 @@ describe("PolicyGateway spatial corridor intercept", () => {
 
     expect(decision.action).toBe("escalate");
     expect(decision.assignedTier).toBe(ApprovalTier.T2_ACT);
+    expect(decision.transformations?.additionalAuditFields?.["spatialReceipt"]).toBeUndefined();
   });
 
   it("resolves GeoJSON catalog geometry through the static corridor verifier", async () => {

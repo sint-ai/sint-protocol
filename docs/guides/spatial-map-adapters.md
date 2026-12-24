@@ -80,7 +80,9 @@ const gateway = new PolicyGateway({
 ```
 
 Unknown corridors and poses outside the adapted polygon still deny. Valid T2
-motion still escalates for review.
+motion still escalates for review. The spatial decision receipt records the
+adapter `verifierRef` and `mapAdapterSource` (`open-rmf-lane`, `nav2-route`,
+or `mavlink-fence`) so an operator can see which map produced the corridor.
 
 ## Conformance
 
