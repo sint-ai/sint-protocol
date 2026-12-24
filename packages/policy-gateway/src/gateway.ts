@@ -66,6 +66,16 @@ import type { GoalHijackPlugin } from "./goal-hijack.js";
 import type { MemoryIntegrityPlugin } from "./memory-integrity.js";
 import type { SupplyChainVerifierPlugin } from "./supply-chain.js";
 import type { SafetyPermitPlugin } from "./safety-permit.js";
+import {
+  MAX_HARDWARE_SAFETY_FUTURE_SKEW_MS,
+  MAX_HARDWARE_SAFETY_STALENESS_MS,
+  buildSafetyControllerHandshakeEvidence,
+  buildSafetyControllerPermitRequest,
+  hardwareSafetyDisagreementFields,
+  iso8601FromMs,
+  type SafetyControllerHandshakeOutcome,
+  type SafetyControllerPermitResponse,
+} from "./safety-controller-contract.js";
 import type { ArgInjectionDetector } from "./arg-injection-detector.js";
 import type { RegulatedDataPolicyPlugin } from "./regulated-data-policy.js";
 import type { SpatialIntegrityPolicyPlugin } from "./spatial-integrity-policy.js";
@@ -150,8 +160,6 @@ function attachEnvelopeBinding(
     },
   };
 }
-const MAX_HARDWARE_SAFETY_STALENESS_MS = 5_000;
-
 /** Token resolver — looks up a capability token by ID (sync or async). */
 export type TokenResolver = (tokenId: string) => SintCapabilityToken | undefined | Promise<SintCapabilityToken | undefined>;
 
@@ -377,6 +385,11 @@ export interface VerifiableComputePlugin {
 
 export interface PolicyGatewayConfig extends PluginFailureOptions {
   readonly resolveToken: TokenResolver;
+  /**
+   * Optional clock in milliseconds since epoch.
+   * Hardware safety freshness uses this clock so tests can inject time.
+   */
+  readonly now?: () => number;
   /** Trusted root issuer keys. Configure this at every deployable gateway boundary. */
   readonly trustedIssuers?: readonly string[];
   /**
@@ -1538,25 +1551,96 @@ export class PolicyGateway {
 
     // 5f-pre. SafetyPermitPlugin — resolve external hardware safety state before built-in check
     let currentRequest = request; // mutable local for SafetyPermitPlugin merge
+    const assertedHardwareSafety = request.executionContext?.hardwareSafety;
+    const permitRequestedAt = iso8601FromMs(this.nowMs());
+    let permitResponse: SafetyControllerPermitResponse | undefined;
     if (this.config.safetyPermit) {
+      buildSafetyControllerPermitRequest(
+        currentRequest,
+        tierAssignment.approvalTier,
+        permitRequestedAt,
+      );
       const permitFailure = await failures.check("safetyPermit.resolve", () => this.config.safetyPermit!.resolvePermit(currentRequest), permitResult => {
-        if (permitResult) {
-          currentRequest = {
-            ...currentRequest,
-            executionContext: {
-              ...currentRequest.executionContext,
-              hardwareSafety: {
-                permitState: permitResult.permitState,
-                ...(permitResult.interlockState !== undefined && { interlockState: permitResult.interlockState }),
-                ...(permitResult.estopState !== undefined && { estopState: permitResult.estopState }),
-                ...(permitResult.controllerId !== undefined && { controllerId: permitResult.controllerId }),
-                observedAt: permitResult.observedAt,
-              },
+        if (!permitResult) return;
+        permitResponse = permitResult;
+        if (permitResult.requestId !== undefined && permitResult.requestId !== currentRequest.requestId) {
+          failures.setHardwareSafetyHandshake(buildSafetyControllerHandshakeEvidence({
+            requestId: currentRequest.requestId,
+            assignedTier: tierAssignment.approvalTier,
+            outcome: "malformed",
+            response: permitResult,
+            requestedAt: permitRequestedAt,
+            nowMs: this.nowMs(),
+            policyViolated: "HARDWARE_PERMIT_MALFORMED",
+          }));
+          return this.deny(
+            requestId,
+            timestamp,
+            "HARDWARE_PERMIT_MALFORMED",
+            "Safety-controller response requestId does not match the intercepted request",
+          );
+        }
+        const disagreementFields = hardwareSafetyDisagreementFields(assertedHardwareSafety, permitResult);
+        currentRequest = {
+          ...currentRequest,
+          executionContext: {
+            ...currentRequest.executionContext,
+            hardwareSafety: {
+              permitState: permitResult.permitState,
+              ...(permitResult.interlockState !== undefined && { interlockState: permitResult.interlockState }),
+              ...(permitResult.estopState !== undefined && { estopState: permitResult.estopState }),
+              ...(permitResult.controllerId !== undefined && { controllerId: permitResult.controllerId }),
+              observedAt: permitResult.observedAt,
             },
-          };
+          },
+        };
+        const pluginEstop = permitResult.estopState === "triggered";
+        if (disagreementFields.length > 0 && !pluginEstop) {
+          failures.emit("safety.hardware.permit.denied", currentRequest.agentId, currentRequest.tokenId, {
+            anomalyType: "hardware_permit_disagreement",
+            severity: "high",
+            disagreementFields,
+            assertedPermitState: assertedHardwareSafety?.permitState,
+            controllerPermitState: permitResult.permitState,
+          });
+          failures.setHardwareSafetyHandshake(buildSafetyControllerHandshakeEvidence({
+            requestId: currentRequest.requestId,
+            assignedTier: tierAssignment.approvalTier,
+            outcome: "disagreement",
+            ...(assertedHardwareSafety !== undefined ? { safety: assertedHardwareSafety } : {}),
+            response: permitResult,
+            requestedAt: permitRequestedAt,
+            nowMs: this.nowMs(),
+            policyViolated: "HARDWARE_PERMIT_DISAGREEMENT",
+            disagreementFields,
+          }));
+          return this.deny(
+            requestId,
+            timestamp,
+            "HARDWARE_PERMIT_DISAGREEMENT",
+            `Caller-asserted hardware safety disagrees with the controller response (${disagreementFields.join(", ")})`,
+          );
         }
       });
-      if (permitFailure) return permitFailure;
+      if (permitFailure) {
+        if (!failures.getHardwareSafetyHandshake()) {
+          const failure = failures.failures.find(entry => entry.seat === "safetyPermit.resolve");
+          const outcome: SafetyControllerHandshakeOutcome =
+            failure?.kind === "timeout" ? "timeout"
+              : failure?.kind === "invalid_result" ? "malformed"
+                : "unavailable";
+          failures.setHardwareSafetyHandshake(buildSafetyControllerHandshakeEvidence({
+            requestId: currentRequest.requestId,
+            assignedTier: tierAssignment.approvalTier,
+            outcome,
+            ...(assertedHardwareSafety !== undefined ? { safety: assertedHardwareSafety } : {}),
+            requestedAt: permitRequestedAt,
+            nowMs: this.nowMs(),
+            policyViolated: permitFailure.denial?.policyViolated ?? "POLICY_PLUGIN_UNAVAILABLE",
+          }));
+        }
+        return permitFailure;
+      }
     }
 
     // 5f. Hardware safety-controller handshake checks.
@@ -1568,6 +1652,8 @@ export class PolicyGateway {
       currentRequest.agentId,
       currentRequest.tokenId,
       failures,
+      permitRequestedAt,
+      permitResponse,
     );
     if (hardwareSafetyDecision) {
       return hardwareSafetyDecision;
@@ -2731,6 +2817,17 @@ export class PolicyGateway {
     return undefined;
   }
 
+  private nowMs(): number {
+    return this.config.now?.() ?? Date.now();
+  }
+
+  private recordHardwareSafetyHandshake(
+    failures: PluginFailureScope,
+    evidence: ReturnType<typeof buildSafetyControllerHandshakeEvidence>,
+  ): void {
+    failures.setHardwareSafetyHandshake(evidence);
+  }
+
   private evaluateHardwareSafetyHandshake(
     request: SintRequest,
     assignedTier: ApprovalTier,
@@ -2739,8 +2836,19 @@ export class PolicyGateway {
     agentId: string,
     tokenId: string,
     failures: PluginFailureScope,
+    requestedAt?: string,
+    response?: SafetyControllerPermitResponse,
   ): PolicyDecision | undefined {
     const safety = request.executionContext?.hardwareSafety;
+    const nowMs = this.nowMs();
+    const evidenceBase = {
+      requestId,
+      assignedTier,
+      ...(safety !== undefined ? { safety } : {}),
+      ...(response !== undefined ? { response } : {}),
+      ...(requestedAt !== undefined ? { requestedAt } : {}),
+      nowMs,
+    };
 
     // E-stop preempts everything, including low-tier actions.
     if (safety?.estopState === "triggered") {
@@ -2750,6 +2858,11 @@ export class PolicyGateway {
         observedAt: safety.observedAt,
         deploymentProfile: request.executionContext?.deploymentProfile,
       });
+      this.recordHardwareSafetyHandshake(failures, buildSafetyControllerHandshakeEvidence({
+        ...evidenceBase,
+        outcome: "estop",
+        policyViolated: "HARDWARE_ESTOP_ACTIVE",
+      }));
       return this.deny(
         requestId,
         timestamp,
@@ -2760,6 +2873,12 @@ export class PolicyGateway {
 
     const isHighConsequenceTier = assignedTier === "T2_act" || assignedTier === "T3_commit";
     if (!isHighConsequenceTier) {
+      if (safety || response) {
+        this.recordHardwareSafetyHandshake(failures, buildSafetyControllerHandshakeEvidence({
+          ...evidenceBase,
+          outcome: safety?.permitState === "granted" || response?.permitState === "granted" ? "granted" : "denied",
+        }));
+      }
       return undefined;
     }
 
@@ -2781,6 +2900,11 @@ export class PolicyGateway {
         assignedTier,
         deploymentProfile,
       });
+      this.recordHardwareSafetyHandshake(failures, buildSafetyControllerHandshakeEvidence({
+        ...evidenceBase,
+        outcome: "missing",
+        policyViolated: "HARDWARE_PERMIT_REQUIRED",
+      }));
       return this.deny(
         requestId,
         timestamp,
@@ -2789,22 +2913,31 @@ export class PolicyGateway {
       );
     }
 
-    if (safety.observedAt) {
-      const observedAtMs = new Date(safety.observedAt).getTime();
-      if (!Number.isFinite(observedAtMs) || Date.now() - observedAtMs > MAX_HARDWARE_SAFETY_STALENESS_MS) {
-        failures.emit("safety.hardware.state.stale", agentId, tokenId, {
-          anomalyType: "hardware_state_stale",
-          severity: "high",
-          observedAt: safety.observedAt,
-          maxStalenessMs: MAX_HARDWARE_SAFETY_STALENESS_MS,
-        });
-        return this.deny(
-          requestId,
-          timestamp,
-          "HARDWARE_STATE_STALE",
-          "Hardware safety state is stale or invalid; fail-closed for high-consequence action",
-        );
-      }
+    const observedAtMs = safety.observedAt ? new Date(safety.observedAt).getTime() : Number.NaN;
+    const observationAge = Number.isFinite(observedAtMs) ? nowMs - observedAtMs : Number.NaN;
+    if (
+      !safety.observedAt
+      || !Number.isFinite(observedAtMs)
+      || observationAge > MAX_HARDWARE_SAFETY_STALENESS_MS
+      || observedAtMs - nowMs > MAX_HARDWARE_SAFETY_FUTURE_SKEW_MS
+    ) {
+      failures.emit("safety.hardware.state.stale", agentId, tokenId, {
+        anomalyType: "hardware_state_stale",
+        severity: "high",
+        observedAt: safety.observedAt,
+        maxStalenessMs: MAX_HARDWARE_SAFETY_STALENESS_MS,
+      });
+      this.recordHardwareSafetyHandshake(failures, buildSafetyControllerHandshakeEvidence({
+        ...evidenceBase,
+        outcome: safety.observedAt ? "stale" : "malformed",
+        policyViolated: "HARDWARE_STATE_STALE",
+      }));
+      return this.deny(
+        requestId,
+        timestamp,
+        "HARDWARE_STATE_STALE",
+        "Hardware safety state is stale or invalid; fail-closed for high-consequence action",
+      );
     }
 
     if (requiresIndustrialHandshake && safety.permitState !== "granted") {
@@ -2814,6 +2947,11 @@ export class PolicyGateway {
         permitState: safety.permitState ?? "missing",
         interlockState: safety.interlockState,
       });
+      this.recordHardwareSafetyHandshake(failures, buildSafetyControllerHandshakeEvidence({
+        ...evidenceBase,
+        outcome: "denied",
+        policyViolated: "HARDWARE_PERMIT_REQUIRED",
+      }));
       return this.deny(
         requestId,
         timestamp,
@@ -2828,6 +2966,11 @@ export class PolicyGateway {
         severity: "high",
         permitState: safety.permitState,
       });
+      this.recordHardwareSafetyHandshake(failures, buildSafetyControllerHandshakeEvidence({
+        ...evidenceBase,
+        outcome: "denied",
+        policyViolated: "HARDWARE_PERMIT_REQUIRED",
+      }));
       return this.deny(
         requestId,
         timestamp,
@@ -2842,6 +2985,11 @@ export class PolicyGateway {
         severity: "high",
         interlockState: safety.interlockState,
       });
+      this.recordHardwareSafetyHandshake(failures, buildSafetyControllerHandshakeEvidence({
+        ...evidenceBase,
+        outcome: "denied",
+        policyViolated: "HARDWARE_INTERLOCK_OPEN",
+      }));
       return this.deny(
         requestId,
         timestamp,
@@ -2850,6 +2998,10 @@ export class PolicyGateway {
       );
     }
 
+    this.recordHardwareSafetyHandshake(failures, buildSafetyControllerHandshakeEvidence({
+      ...evidenceBase,
+      outcome: "granted",
+    }));
     return undefined;
   }
 

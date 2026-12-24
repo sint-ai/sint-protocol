@@ -18,6 +18,14 @@ Integrate SINT policy decisions with dedicated hardware safety controllers (PLC 
    - safety handshake state (hardware path).
 4. `EvidenceLedger` records synchronized software and hardware safety state transitions.
 
+## In-repo status (2026-12-24)
+
+The typed controller contract, fail-closed permit handling, and in-process
+latency fixtures are implemented. See
+[Safety-Controller Contract v1](../specs/safety-controller-contract-v1.md).
+Independent simulator and vendor validation remain open. The Phase A hardware
+KPI targets below are not claimed from the in-process tests.
+
 ## Interface Contract v1
 
 ### Control-plane to hardware signals
@@ -33,6 +41,8 @@ Integrate SINT policy decisions with dedicated hardware safety controllers (PLC 
 - T2/T3 must fail-closed when `permit != granted`.
 - Hardware `estop` preempts all software approvals (I-G2 invariant).
 - Bridge reconnect must not replay stale `permit` state.
+- Missing, stale, malformed, late, or disagreeing controller permits fail closed
+  at `PolicyGateway.intercept()`.
 
 ## Rollout Phases
 

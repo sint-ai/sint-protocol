@@ -96,6 +96,11 @@ Required KPIs:
 These targets should be measured with hardware-in-the-loop or certified
 simulator setups before production claims are made.
 
+In-process contract and latency fixtures record fail-closed stale and late
+controller outcomes with an injected clock. See
+[Safety-Controller Contract v1](../specs/safety-controller-contract-v1.md).
+Those fixtures do not measure the hardware handshake or e-stop p99 targets.
+
 ## SOTIF / ISO 26262 Boundary
 
 Use careful language:

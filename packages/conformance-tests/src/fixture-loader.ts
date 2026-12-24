@@ -1935,6 +1935,53 @@ export function loadHardwareSafetyPhaseAKpisFixture(): HardwareSafetyPhaseAKpisF
   );
 }
 
+export interface SafetyControllerContractLatencyFixture {
+  readonly fixtureId: string;
+  readonly schemaVersion: string;
+  readonly description: string;
+  readonly claimBoundary: {
+    readonly inProcessOnly: boolean;
+    readonly liveHardware: boolean;
+    readonly vendorValidation: boolean;
+    readonly independentSimulatorValidation: boolean;
+  };
+  readonly bounds: {
+    readonly maxHardwareSafetyStalenessMs: number;
+    readonly maxFutureSkewMs: number;
+    readonly defaultPluginTimeoutMs: number;
+    readonly ciPluginTimeoutMs: number;
+    readonly inProcessDelayMs: number;
+    readonly clockStartIso: string;
+  };
+  readonly cases: readonly Array<{
+    readonly id: string;
+    readonly requestHardwareSafety?: Record<string, unknown> | null;
+    readonly controller?: {
+      readonly delayMs?: number;
+      readonly observationAgeMs?: number;
+      readonly permitState?: "granted" | "denied" | "unknown" | "stale";
+      readonly interlockState?: "closed" | "open" | "fault" | "unknown";
+      readonly estopState?: "clear" | "triggered" | "unknown";
+      readonly hang?: boolean;
+      readonly malformed?: boolean;
+    };
+    readonly pluginTimeoutMs?: number;
+    readonly expected: {
+      readonly decisionAction: DecisionAction;
+      readonly assignedTier?: string;
+      readonly policyViolated?: string;
+      readonly outcome?: string;
+      readonly handshakeLatencyMs?: number;
+    };
+  }>;
+}
+
+export function loadSafetyControllerContractLatencyFixture(): SafetyControllerContractLatencyFixture {
+  return loadFixture<SafetyControllerContractLatencyFixture>(
+    "industrial/safety-controller-contract-latency.v1.json",
+  );
+}
+
 export interface IndustrialCellSafetyPackFixture {
   readonly fixtureId: string;
   readonly schemaVersion: string;

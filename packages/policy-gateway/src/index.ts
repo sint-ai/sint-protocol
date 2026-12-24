@@ -98,6 +98,33 @@ export { checkForbiddenCombos } from "./forbidden-combos.js";
 export type { ComboCheckResult } from "./forbidden-combos.js";
 export type { SafetyPermitPlugin, SafetyPermitResult, PermitState, InterlockState, EstopState } from "./safety-permit.js";
 export { NoopSafetyPermitPlugin } from "./safety-permit.js";
+export {
+  MAX_HARDWARE_SAFETY_FUTURE_SKEW_MS,
+  MAX_HARDWARE_SAFETY_STALENESS_MS,
+  attachHardwareSafetyHandshakeToDecision,
+  buildSafetyControllerHandshakeEvidence,
+  buildSafetyControllerPermitRequest,
+  hardwareSafetyDisagreementFields,
+  handshakeLatencyMs,
+  iso8601FromMs,
+  observationAgeMs,
+  parseSafetyControllerPermitResponse,
+  safetyControllerPermitResponseSchema,
+} from "./safety-controller-contract.js";
+export type {
+  SafetyControllerHandshakeEvidence,
+  SafetyControllerHandshakeOutcome,
+  SafetyControllerPermitRequest,
+  SafetyControllerPermitResponse,
+} from "./safety-controller-contract.js";
+export {
+  InProcessSafetyController,
+  ManualSafetyControllerClock,
+} from "./in-process-safety-controller.js";
+export type {
+  InProcessSafetyControllerOptions,
+  SafetyControllerClock,
+} from "./in-process-safety-controller.js";
 export { DefaultArgInjectionDetector } from "./arg-injection-detector.js";
 export type { ArgInjectionDetector, ArgInjectionResult } from "./arg-injection-detector.js";
 export { DefaultRegulatedDataPolicyPlugin } from "./regulated-data-policy.js";
