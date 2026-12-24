@@ -274,6 +274,11 @@ export interface SintRequest {
     readonly localizationConfidence?: number;
     readonly localizationObservedAt?: ISO8601;
     readonly frameId?: string;
+    /**
+     * Localization producer that supplied the pose, such as `ros2-odometry`
+     * or `mavlink-local-ned`. Bridges populate this; the gateway records it.
+     */
+    readonly localizationSource?: string;
   };
 
   /** Declared consequence estimate, independently constrained by the signed token. */
@@ -337,6 +342,60 @@ export interface PolicyDecision {
 
   /** The assigned risk tier for the target resource. */
   readonly assignedRisk: RiskTier;
+}
+
+/** Outcome of one spatial check recorded for operator review. */
+export type SpatialCheckOutcome = "passed" | "failed" | "not_required" | "not_evaluated";
+
+/**
+ * Operator-facing spatial decision evidence attached to PolicyGateway
+ * decisions and `policy.evaluated` ledger events.
+ *
+ * Optional on the decision so receipts emitted before this field existed
+ * remain valid. Missing required spatial proof still fails closed; this
+ * object only records the facts the gateway already evaluated.
+ */
+export interface SpatialDecisionReceipt {
+  readonly schemaVersion: "sint.spatial-decision-receipt.v1";
+  readonly missionClass?: string;
+  readonly corridorId?: string;
+  readonly lastVerifiedZone?: string;
+  readonly localizationSource?: string;
+  readonly pose?: { readonly x: number; readonly y: number; readonly z: number };
+  readonly headingDeg?: number;
+  readonly localizationObservedAt?: ISO8601;
+  readonly localizationAgeMs?: number;
+  readonly localizationConfidence?: number;
+  readonly frameId?: string;
+  readonly occupancy?: {
+    readonly outcome: SpatialCheckOutcome;
+    readonly occupancyCount?: number;
+    readonly occupantIds?: readonly string[];
+    readonly maxRobotsPerZone?: number;
+    readonly minConvoySpacingMeters?: number;
+    readonly reason?: string;
+  };
+  readonly noGo?: {
+    readonly outcome: SpatialCheckOutcome;
+    readonly violatedZoneIndex?: number;
+  };
+  readonly spacing?: {
+    readonly outcome: SpatialCheckOutcome;
+    readonly minConvoySpacingMeters?: number;
+    readonly reason?: string;
+  };
+  readonly corridor?: {
+    readonly outcome: SpatialCheckOutcome;
+    readonly verifierRef?: string;
+    readonly mapAdapterSource?: string;
+    readonly insideCorridor?: boolean;
+    readonly lateralDeviationMeters?: number;
+    readonly headingDeviationDeg?: number;
+    readonly reason?: string;
+  };
+  readonly decision?: PolicyDecision["action"];
+  readonly reasonCode?: string;
+  readonly reason?: string;
 }
 
 /**

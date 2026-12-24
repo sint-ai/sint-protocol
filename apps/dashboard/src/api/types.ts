@@ -58,7 +58,28 @@ export interface ApprovalRequest {
       constraints: Record<string, unknown>;
     };
     requestedEffect: { paramsDigest: string };
-    independentEvidence: Record<string, unknown>;
+    independentEvidence: Record<string, unknown> & {
+      spatialReceipt?: {
+        schemaVersion?: string;
+        missionClass?: string;
+        corridorId?: string;
+        lastVerifiedZone?: string;
+        localizationSource?: string;
+        pose?: { x: number; y: number; z: number };
+        headingDeg?: number;
+        localizationObservedAt?: string;
+        localizationAgeMs?: number;
+        localizationConfidence?: number;
+        frameId?: string;
+        occupancy?: { outcome?: string; occupancyCount?: number; reason?: string };
+        noGo?: { outcome?: string; violatedZoneIndex?: number };
+        spacing?: { outcome?: string; reason?: string };
+        corridor?: { outcome?: string; mapAdapterSource?: string; verifierRef?: string };
+        decision?: string;
+        reasonCode?: string;
+        reason?: string;
+      };
+    };
     evaluatedBy: string;
   };
   createdAt: string;

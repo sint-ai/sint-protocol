@@ -98,7 +98,7 @@ Status: implemented
 
 ### P2 - Rescue/logistics safety pack
 
-Status: partially implemented
+Status: implemented
 
 - Add reusable geofence templates for evacuation corridors, casualty pickup
   points, staging zones, and no-go hazard zones.
@@ -106,7 +106,11 @@ Status: partially implemented
   localization age, confidence, frame ID, and last verified zone.
 - Implemented: `EVACUATION_CORRIDOR_100M`, `CASUALTY_PICKUP_ZONE`,
   `STAGING_AREA_50M`, and `HAZARD_NO_GO_ZONE` in `GEOFENCE_TEMPLATES`.
-- Remaining: operator-facing approval receipt fields.
+- Implemented: `SpatialDecisionReceipt` fields on `PolicyGateway.intercept()`
+  decisions, reviewer evidence, and `policy.evaluated` / spatial corridor
+  ledger events. Coverage is in
+  `packages/conformance-tests/src/spatial-decision-receipts-conformance.test.ts`.
+  Independent fleet validation remains outside this sprint item.
 
 ## Acceptance criteria
 

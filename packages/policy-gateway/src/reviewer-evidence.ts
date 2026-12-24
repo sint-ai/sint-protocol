@@ -39,6 +39,7 @@ export interface ReviewerEvidenceBundle {
     readonly deploymentEvidence?: readonly unknown[];
     readonly factoryReceiptChain?: readonly unknown[];
     readonly simulationEvidence?: unknown;
+    readonly spatialReceipt?: unknown;
   };
   readonly evaluatedBy: "PolicyGateway.intercept";
   readonly bundleHash: `sha256:${string}`;
@@ -87,6 +88,9 @@ export function buildReviewerEvidenceBundle(
       deploymentEvidence: request.executionContext?.deploymentEvidence,
       factoryReceiptChain: request.executionContext?.factoryReceiptChain,
       simulationEvidence: request.executionContext?.simulationEvidence,
+      ...(decision.transformations?.additionalAuditFields?.["spatialReceipt"] !== undefined
+        ? { spatialReceipt: decision.transformations.additionalAuditFields["spatialReceipt"] }
+        : {}),
     },
     evaluatedBy: "PolicyGateway.intercept" as const,
   };

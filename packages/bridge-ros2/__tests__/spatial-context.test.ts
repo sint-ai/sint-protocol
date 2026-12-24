@@ -117,6 +117,7 @@ describe("parseOdometrySpatialContext", () => {
     expect(result.value.currentPosition).toEqual({ x: 3, y: 4, z: 0 });
     expect(result.value.frameId).toBe("map");
     expect(result.value.localizationObservedAt).toBe(OBSERVED_AT);
+    expect(result.value.localizationSource).toBe("ros2-odometry");
     expect(result.value.localizationConfidence).toBeUndefined();
   });
 
@@ -153,6 +154,7 @@ describe("parsePoseStampedSpatialContext", () => {
     if (!result.ok) return;
     expect(result.value.currentPosition).toEqual({ x: 8, y: 1, z: 0 });
     expect(result.value.frameId).toBe("map");
+    expect(result.value.localizationSource).toBe("ros2-pose-stamped");
   });
 });
 
@@ -173,6 +175,7 @@ describe("parseTransformSpatialContext", () => {
     expect(result.value.currentPosition).toEqual({ x: 2, y: 3, z: 0 });
     expect(result.value.frameId).toBe("map");
     expect(result.value.localizationObservedAt.endsWith(".500000Z")).toBe(true);
+    expect(result.value.localizationSource).toBe("ros2-tf");
   });
 
   it("rejects a TF child frame mismatch", () => {

@@ -43,6 +43,7 @@ export const physicalContextSchema = z.object({
   localizationConfidence: z.number().min(0).max(1).optional(),
   localizationObservedAt: iso8601Schema.optional(),
   frameId: z.string().min(1).max(128).optional(),
+  localizationSource: z.string().min(1).max(128).optional(),
 }).strict();
 
 export const consequenceContextSchema = z.object({

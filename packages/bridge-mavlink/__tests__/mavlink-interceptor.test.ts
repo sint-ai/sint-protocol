@@ -310,6 +310,7 @@ describe("MAVLink spatial context mapping", () => {
     expect(mapped.physicalContext?.currentHeadingDeg).toBeCloseTo(90);
     expect(mapped.physicalContext?.localizationObservedAt).toBe("2026-06-04T12:00:00.000000Z");
     expect(mapped.physicalContext?.frameId).toBe("mavlink-local-ned");
+    expect(mapped.physicalContext?.localizationSource).toBe("mavlink-local-ned");
   });
 
   it("does not claim position proof for velocity-only SET_POSITION_TARGET_LOCAL_NED messages", () => {

@@ -117,6 +117,7 @@ export function extractMavPhysicalContext(intercept: MavlinkIntercept): {
   currentHeadingDeg?: number;
   localizationObservedAt?: string;
   frameId?: string;
+  localizationSource?: string;
   altitudeLimitM?: number;
 } {
   if (intercept.messageType === "SET_POSITION_TARGET_LOCAL_NED") {
@@ -131,6 +132,7 @@ export function extractMavPhysicalContext(intercept: MavlinkIntercept): {
         currentPosition: { x: msg.x, y: msg.y, z: -msg.z },
         localizationObservedAt: intercept.timestamp,
         frameId: "mavlink-local-ned",
+        localizationSource: "mavlink-local-ned",
       } : {}),
       ...(!yawIgnored ? {
         currentHeadingDeg: radiansToDegrees(msg.yaw),
@@ -193,6 +195,7 @@ export function mapMavlinkToSint(
         currentHeadingDeg: physical.currentHeadingDeg,
         localizationObservedAt: physical.localizationObservedAt,
         frameId: physical.frameId,
+        localizationSource: physical.localizationSource,
       },
     };
   }
@@ -224,6 +227,7 @@ export function mapMavlinkToSint(
       currentHeadingDeg: physical.currentHeadingDeg,
       localizationObservedAt: physical.localizationObservedAt,
       frameId: physical.frameId,
+      localizationSource: physical.localizationSource,
     },
   };
 }

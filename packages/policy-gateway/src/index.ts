@@ -84,6 +84,15 @@ export type { TierAssignment } from "./tier-assigner.js";
 export { checkConstraints, extractPhysicalContext } from "./constraint-checker.js";
 export { buildReviewerEvidenceBundle } from "./reviewer-evidence.js";
 export type { ReviewerEvidenceBundle } from "./reviewer-evidence.js";
+export {
+  attachSpatialReceiptToDecision,
+  draftSpatialDecisionReceipt,
+  freezeSpatialDecisionReceipt,
+  shouldRecordSpatialReceipt,
+  spatialReceiptFromDecision,
+  stampSpatialDecisionReceipt,
+} from "./spatial-decision-receipt.js";
+export type { SpatialReceiptDraft } from "./spatial-decision-receipt.js";
 export type { ConstraintViolation } from "./constraint-checker.js";
 export { checkForbiddenCombos } from "./forbidden-combos.js";
 export type { ComboCheckResult } from "./forbidden-combos.js";

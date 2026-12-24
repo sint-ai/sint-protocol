@@ -34,6 +34,7 @@ export interface ROS2SpatialPhysicalContext {
   readonly localizationObservedAt: ISO8601;
   readonly frameId: string;
   readonly localizationConfidence?: number;
+  readonly localizationSource?: string;
 }
 
 export interface ROS2SpatialParseOptions {
@@ -255,6 +256,7 @@ function buildSpatialContext(
   observedAt: ISO8601,
   frameId: string,
   confidence: number | undefined,
+  localizationSource: string,
 ): Result<ROS2SpatialPhysicalContext, ROS2SpatialContextError> {
   const heading = quaternionToHeadingDeg(pose.orientation);
   if (!heading.ok) {
@@ -269,8 +271,21 @@ function buildSpatialContext(
     currentHeadingDeg: heading.value,
     localizationObservedAt: observedAt,
     frameId,
+    localizationSource,
     ...(confidence !== undefined ? { localizationConfidence: confidence } : {}),
   });
+}
+
+function normalizeLocalizationSource(
+  value: string | undefined,
+): Result<string | undefined, ROS2SpatialContextError> {
+  if (value === undefined) {
+    return ok(undefined);
+  }
+  if (typeof value !== "string" || value.trim().length === 0 || value !== value.trim() || value.length > 128) {
+    return spatialError("INVALID_LOCALIZATION", "localizationSource must be 1-128 characters with no surrounding whitespace");
+  }
+  return ok(value);
 }
 
 /**
@@ -300,6 +315,10 @@ export function validateRos2SpatialContext(
   if (!confidence.ok) {
     return confidence;
   }
+  const localizationSource = normalizeLocalizationSource(snapshot.localizationSource);
+  if (!localizationSource.ok) {
+    return localizationSource;
+  }
   return ok({
     currentPosition: {
       x: snapshot.currentPosition.x,
@@ -310,6 +329,7 @@ export function validateRos2SpatialContext(
     localizationObservedAt: snapshot.localizationObservedAt,
     frameId: frame.value,
     ...(confidence.value !== undefined ? { localizationConfidence: confidence.value } : {}),
+    ...(localizationSource.value !== undefined ? { localizationSource: localizationSource.value } : {}),
   });
 }
 
@@ -349,7 +369,7 @@ export function parseOdometrySpatialContext(
   if (!derived.ok) {
     return derived;
   }
-  return buildSpatialContext(pose.value, observedAt.value, frameId.value, derived.value);
+  return buildSpatialContext(pose.value, observedAt.value, frameId.value, derived.value, "ros2-odometry");
 }
 
 /**
@@ -379,7 +399,7 @@ export function parsePoseStampedSpatialContext(
   if (!confidence.ok) {
     return confidence;
   }
-  return buildSpatialContext(pose.value, observedAt.value, frameId.value, confidence.value);
+  return buildSpatialContext(pose.value, observedAt.value, frameId.value, confidence.value, "ros2-pose-stamped");
 }
 
 function parseTransformPose(data: Record<string, unknown>): Result<Pose, ROS2SpatialContextError> {
@@ -426,7 +446,7 @@ export function parseTransformSpatialContext(
   if (!confidence.ok) {
     return confidence;
   }
-  return buildSpatialContext(pose.value, observedAt.value, frameId.value, confidence.value);
+  return buildSpatialContext(pose.value, observedAt.value, frameId.value, confidence.value, "ros2-tf");
 }
 
 /**
@@ -449,7 +469,11 @@ export function parseTfMessageSpatialContext(
       "TFMessage must contain exactly one matching transform for spatial proof",
     );
   }
-  return parseTransformSpatialContext(matches[0], options);
+  const parsed = parseTransformSpatialContext(matches[0], options);
+  if (!parsed.ok) {
+    return parsed;
+  }
+  return ok({ ...parsed.value, localizationSource: "ros2-tf-message" });
 }
 
 function normalizeMessageType(messageType: string): string {
