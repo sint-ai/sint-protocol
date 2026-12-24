@@ -9,13 +9,20 @@
 import type pg from "pg";
 import type {
   LedgerQuery,
+  SintHashAlgorithm,
   SintLedgerEvent,
   UUIDv7,
 } from "@pshkv/core";
 import type { LedgerStore } from "./interfaces.js";
 
+function readHashAlgorithm(value: unknown): SintHashAlgorithm | undefined {
+  if (value == null || value === "") return undefined;
+  return value as SintHashAlgorithm;
+}
+
 /** Map a database row to a SintLedgerEvent. */
 function rowToEvent(row: any): SintLedgerEvent {
+  const hashAlgorithm = readHashAlgorithm(row.hash_algorithm);
   return {
     eventId: row.event_id,
     sequenceNumber: BigInt(row.sequence_number),
@@ -24,6 +31,7 @@ function rowToEvent(row: any): SintLedgerEvent {
     agentId: row.agent_id,
     tokenId: row.token_id ?? undefined,
     payload: row.payload,
+    ...(hashAlgorithm !== undefined ? { hashAlgorithm } : {}),
     previousHash: row.previous_hash,
     hash: row.hash,
   };
@@ -35,8 +43,8 @@ export class PgLedgerStore implements LedgerStore {
   async append(event: SintLedgerEvent): Promise<void> {
     await this.pool.query(
       `INSERT INTO sint_ledger_events
-        (event_id, sequence_number, timestamp, event_type, agent_id, token_id, payload, previous_hash, hash)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+        (event_id, sequence_number, timestamp, event_type, agent_id, token_id, payload, previous_hash, hash, hash_algorithm)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
       [
         event.eventId,
         event.sequenceNumber.toString(),
@@ -47,6 +55,7 @@ export class PgLedgerStore implements LedgerStore {
         JSON.stringify(event.payload),
         event.previousHash,
         event.hash,
+        event.hashAlgorithm ?? null,
       ],
     );
   }

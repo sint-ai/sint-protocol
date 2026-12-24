@@ -36,8 +36,14 @@ export async function runMigrations(pool: PgPool): Promise<void> {
       payload         JSONB NOT NULL DEFAULT '{}'::jsonb,
       prev_hash       TEXT NOT NULL,
       hash            TEXT NOT NULL,
+      hash_algorithm  TEXT,
       created_at      TIMESTAMPTZ NOT NULL DEFAULT now()
     )
+  `);
+
+  await pool.query(`
+    ALTER TABLE sint_ledger_events
+      ADD COLUMN IF NOT EXISTS hash_algorithm TEXT
   `);
 
   await pool.query(`

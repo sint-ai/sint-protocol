@@ -16,6 +16,13 @@ export type Ed25519Signature = string;
 /** SHA-256 hash encoded as hex string. */
 export type SHA256 = string;
 
+/**
+ * Hash algorithms supported by the Evidence Ledger hash chain.
+ * `sha256` remains the default compatible profile. `sha384` and `sha512`
+ * are stronger long-term profiles for mixed-profile migration.
+ */
+export type SintHashAlgorithm = "sha256" | "sha384" | "sha512";
+
 /** UUID v7 (time-ordered) string. */
 export type UUIDv7 = string;
 

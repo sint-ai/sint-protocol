@@ -4,48 +4,38 @@
  * Appends events to the immutable audit log with hash chaining.
  * NO UPDATE or DELETE operations are permitted.
  *
- * Each event includes a SHA-256 hash of the previous event,
- * forming a tamper-evident chain. Any modification to a past
- * event breaks the chain and is detectable.
+ * Each event includes a hash of the previous event, forming a
+ * tamper-evident chain. Any modification to a past event breaks
+ * the chain and is detectable. The default profile remains SHA-256.
  *
  * @module @sint/gate-evidence-ledger/writer
  */
 
-import { sha256 } from "@noble/hashes/sha2";
-import { bytesToHex } from "@noble/hashes/utils";
 import type {
   Ed25519PublicKey,
   ISO8601,
   Result,
   SHA256,
   SintEventType,
+  SintHashAlgorithm,
   SintLedgerEvent,
   UUIDv7,
 } from "@pshkv/core";
-import { ok, err, canonicalJsonStringify } from "@pshkv/core";
+import { ok, err } from "@pshkv/core";
 import { randomBytes } from "node:crypto";
+import {
+  DEFAULT_LEDGER_HASH_ALGORITHM,
+  LEDGER_GENESIS_HASH,
+  computeLedgerEventHash,
+  isLedgerHashAlgorithm,
+  ledgerHashAlgorithmStrength,
+  resolveLedgerEventHashAlgorithm,
+  verifyLedgerEventHash,
+} from "./hash.js";
 
-/** Genesis hash — the hash chain starts here. */
-const GENESIS_HASH: SHA256 =
-  "0000000000000000000000000000000000000000000000000000000000000000";
-
-/**
- * Compute SHA-256 hash of an event (excluding the hash field itself).
- * Pure function — deterministic.
- */
-function computeEventHash(event: Omit<SintLedgerEvent, "hash">): SHA256 {
-  const canonical = canonicalJsonStringify({
-    eventId: event.eventId,
-    sequenceNumber: event.sequenceNumber.toString(),
-    timestamp: event.timestamp,
-    eventType: event.eventType,
-    agentId: event.agentId,
-    tokenId: event.tokenId,
-    payload: event.payload,
-    previousHash: event.previousHash,
-  });
-  const bytes = new TextEncoder().encode(canonical);
-  return bytesToHex(sha256(bytes));
+export interface LedgerWriterOptions {
+  /** Hash algorithm for newly appended events. Default: sha256. */
+  readonly hashAlgorithm?: SintHashAlgorithm;
 }
 
 /** Generate a UUID v7. */
@@ -72,6 +62,14 @@ function nowISO8601(): ISO8601 {
   return new Date().toISOString().replace(/\.(\d{3})Z$/, ".$1000Z");
 }
 
+function requireHashAlgorithm(algorithm: SintHashAlgorithm | undefined): SintHashAlgorithm {
+  const resolved = algorithm ?? DEFAULT_LEDGER_HASH_ALGORITHM;
+  if (!isLedgerHashAlgorithm(resolved)) {
+    throw new Error("UNSUPPORTED_HASH_ALGORITHM");
+  }
+  return resolved;
+}
+
 /**
  * In-memory Evidence Ledger Writer.
  *
@@ -95,17 +93,44 @@ function nowISO8601(): ISO8601 {
 export class LedgerWriter {
   private events: SintLedgerEvent[] = [];
   private sequenceCounter = 0n;
-  private lastHash: SHA256 = GENESIS_HASH;
+  private lastHash: SHA256 = LEDGER_GENESIS_HASH;
+  private readonly hashAlgorithm: SintHashAlgorithm;
+
+  constructor(options?: LedgerWriterOptions) {
+    this.hashAlgorithm = requireHashAlgorithm(options?.hashAlgorithm);
+  }
 
   /** Resume only a complete, verified persisted chain; never rewrite its events. */
-  static restore(events: readonly SintLedgerEvent[]): Result<LedgerWriter, number> {
-    const writer = new LedgerWriter();
+  static restore(
+    events: readonly SintLedgerEvent[],
+    options?: LedgerWriterOptions,
+  ): Result<LedgerWriter, number> {
+    const head = events.at(-1);
+    const headAlgorithm = head
+      ? resolveLedgerEventHashAlgorithm(head)
+      : DEFAULT_LEDGER_HASH_ALGORITHM;
+    if (!headAlgorithm) return err(events.length - 1);
+
+    let writeAlgorithm: SintHashAlgorithm;
+    try {
+      writeAlgorithm = requireHashAlgorithm(options?.hashAlgorithm ?? headAlgorithm);
+    } catch {
+      return err(-1);
+    }
+
+    if (
+      options?.hashAlgorithm !== undefined &&
+      ledgerHashAlgorithmStrength(writeAlgorithm) < ledgerHashAlgorithmStrength(headAlgorithm)
+    ) {
+      return err(-1);
+    }
+
+    const writer = new LedgerWriter({ hashAlgorithm: writeAlgorithm });
     writer.events = structuredClone([...events]);
     const verified = writer.verifyChain();
     if (!verified.ok) return err(verified.error);
-    const head = writer.events.at(-1);
     writer.sequenceCounter = head?.sequenceNumber ?? 0n;
-    writer.lastHash = head?.hash ?? GENESIS_HASH;
+    writer.lastHash = head?.hash ?? LEDGER_GENESIS_HASH;
     return ok(writer);
   }
 
@@ -131,10 +156,14 @@ export class LedgerWriter {
       agentId: input.agentId,
       tokenId: input.tokenId,
       payload: input.payload,
+      hashAlgorithm: this.hashAlgorithm,
       previousHash: this.lastHash,
     };
 
-    const hash = computeEventHash(partialEvent);
+    const hash = computeLedgerEventHash(partialEvent);
+    if (!hash) {
+      throw new Error("UNSUPPORTED_HASH_ALGORITHM");
+    }
     const event: SintLedgerEvent = { ...partialEvent, hash };
 
     this.events.push(event);
@@ -155,7 +184,7 @@ export class LedgerWriter {
    * ```
    */
   verifyChain(): Result<true, number> {
-    let expectedPreviousHash = GENESIS_HASH;
+    let expectedPreviousHash = LEDGER_GENESIS_HASH;
 
     for (let i = 0; i < this.events.length; i++) {
       const event = this.events[i]!;
@@ -165,10 +194,8 @@ export class LedgerWriter {
         return err(i);
       }
 
-      // Recompute and verify hash
-      const { hash, ...rest } = event;
-      const recomputed = computeEventHash(rest);
-      if (recomputed !== hash) {
+      // Recompute and verify hash under the event's declared algorithm
+      if (!verifyLedgerEventHash(event)) {
         return err(i);
       }
 
@@ -177,7 +204,7 @@ export class LedgerWriter {
         return err(i);
       }
 
-      expectedPreviousHash = hash;
+      expectedPreviousHash = event.hash;
     }
 
     return ok(true);
@@ -191,6 +218,11 @@ export class LedgerWriter {
   /** Get the last hash in the chain (head of chain). */
   get headHash(): SHA256 {
     return this.lastHash;
+  }
+
+  /** Hash algorithm used for newly appended events. */
+  get writeHashAlgorithm(): SintHashAlgorithm {
+    return this.hashAlgorithm;
   }
 
   /** Get all events (read-only copy). */

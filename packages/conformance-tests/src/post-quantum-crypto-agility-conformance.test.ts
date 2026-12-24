@@ -15,11 +15,17 @@ import {
   issueCapabilityToken,
   sign,
   validateCapabilityToken,
+  verify,
   type PostQuantumSignatureSignerProvider,
   type PostQuantumSignatureVerifierProvider,
 } from "@pshkv/gate-capability-tokens";
 import type { SintCapabilityToken, SintCapabilityTokenRequest } from "@pshkv/core";
 import { computeSigningPayload } from "@pshkv/gate-capability-tokens";
+import {
+  generateProofReceipt,
+  LedgerWriter,
+  verifyProofReceipt,
+} from "@pshkv/gate-evidence-ledger";
 import { loadPostQuantumCryptoAgilityFixture } from "./fixture-loader.js";
 
 function futureISO(hoursFromNow: number): string {
@@ -205,5 +211,52 @@ describe("Post-quantum crypto agility fixture v1", () => {
       }),
     });
     expect(opened.ok).toBe(true);
+  });
+});
+
+describe("Post-quantum Gate 4 ledger hash agility", () => {
+  it("keeps default ledger writes on SHA-256 and binds the algorithm into proof receipts", () => {
+    const writer = new LedgerWriter();
+    const event = writer.append({
+      eventType: "policy.evaluated",
+      agentId: "a".repeat(64),
+      payload: { decision: "allow" },
+    });
+    const authority = generateKeypair();
+    const receipt = generateProofReceipt(
+      event,
+      writer.getAll(),
+      authority.publicKey,
+      (data) => sign(authority.privateKey, data),
+    );
+
+    expect(event.hashAlgorithm).toBe("sha256");
+    expect(event.hash).toMatch(/^[0-9a-f]{64}$/);
+    expect(receipt.hashAlgorithm).toBe("sha256");
+    expect(verifyProofReceipt(receipt, (pub, sig, data) => verify(pub, sig, data))).toBe(true);
+    expect(writer.verifyChain().ok).toBe(true);
+  });
+
+  it("migrates a SHA-256 ledger to SHA-512 without rewriting historical events", () => {
+    const classic = new LedgerWriter();
+    const historical = classic.append({
+      eventType: "agent.registered",
+      agentId: "b".repeat(64),
+      payload: {},
+    });
+    const restored = LedgerWriter.restore(classic.getAll(), { hashAlgorithm: "sha512" });
+    expect(restored.ok).toBe(true);
+    if (!restored.ok) return;
+
+    const migrated = restored.value.append({
+      eventType: "policy.evaluated",
+      agentId: "b".repeat(64),
+      payload: { decision: "allow" },
+    });
+
+    expect(historical.hashAlgorithm).toBe("sha256");
+    expect(migrated.hashAlgorithm).toBe("sha512");
+    expect(migrated.previousHash).toBe(historical.hash);
+    expect(restored.value.verifyChain().ok).toBe(true);
   });
 });

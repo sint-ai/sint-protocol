@@ -9,14 +9,19 @@
  * @module @sint/gate-evidence-ledger/chain-of-custody
  */
 
-import { sha256 } from "@noble/hashes/sha2";
-import { bytesToHex } from "@noble/hashes/utils";
-import { canonicalJsonStringify, type SintLedgerEvent } from "@pshkv/core";
+import type { SintHashAlgorithm, SintLedgerEvent } from "@pshkv/core";
+import {
+  LEDGER_GENESIS_HASH,
+  computeLedgerEventHash,
+  resolveLedgerEventHashAlgorithm,
+} from "./hash.js";
 
 export interface ChainOfCustodyProof {
   readonly eventId: string;
-  /** SHA-256 of the target event (all fields except hash). */
+  /** Hash of the target event (all fields except hash). */
   readonly eventHash: string;
+  /** Hash algorithm of the target event. Absent on legacy SHA-256 proofs. */
+  readonly hashAlgorithm?: SintHashAlgorithm;
   /** 0-indexed position in the chain. */
   readonly chainPosition: number;
   /** Hash of event at position N-1 (genesis hash if N=0). */
@@ -32,27 +37,12 @@ export interface ChainOfCustodyProof {
   readonly generatedAt: string;
 }
 
-/** Genesis hash sentinel. */
-const GENESIS_HASH =
-  "0000000000000000000000000000000000000000000000000000000000000000";
-
 /**
- * Recompute the SHA-256 hash of a ledger event (excluding its hash field).
+ * Recompute the hash of a ledger event (excluding its hash field).
  * Must match the logic in writer.ts for consistency.
  */
-function recomputeHash(event: SintLedgerEvent): string {
-  const canonical = canonicalJsonStringify({
-    eventId: event.eventId,
-    sequenceNumber: event.sequenceNumber.toString(),
-    timestamp: event.timestamp,
-    eventType: event.eventType,
-    agentId: event.agentId,
-    tokenId: event.tokenId,
-    payload: event.payload,
-    previousHash: event.previousHash,
-  });
-  const bytes = new TextEncoder().encode(canonical);
-  return bytesToHex(sha256(bytes));
+function recomputeHash(event: SintLedgerEvent): string | undefined {
+  return computeLedgerEventHash(event);
 }
 
 /**
@@ -74,7 +64,7 @@ export function generateProof(
   if (targetIndex === -1) return undefined;
 
   const verificationSteps: ChainOfCustodyProof["verificationSteps"] = [];
-  let expectedPreviousHash = GENESIS_HASH;
+  let expectedPreviousHash = LEDGER_GENESIS_HASH;
   let proofValid = true;
 
   // Walk the chain from genesis to the target event (inclusive)
@@ -82,7 +72,9 @@ export function generateProof(
     const event = sorted[i]!;
     const recomputed = recomputeHash(event);
     const linkValid =
-      recomputed === event.hash && event.previousHash === expectedPreviousHash;
+      recomputed !== undefined &&
+      recomputed === event.hash &&
+      event.previousHash === expectedPreviousHash;
 
     verificationSteps.push({
       position: i,
@@ -97,7 +89,9 @@ export function generateProof(
 
   const targetEvent = sorted[targetIndex]!;
   const precedingHash =
-    targetIndex === 0 ? GENESIS_HASH : sorted[targetIndex - 1]!.hash;
+    targetIndex === 0 ? LEDGER_GENESIS_HASH : sorted[targetIndex - 1]!.hash;
+  const hashAlgorithm = resolveLedgerEventHashAlgorithm(targetEvent);
+  if (!hashAlgorithm) return undefined;
 
   const generatedAt = new Date()
     .toISOString()
@@ -106,6 +100,7 @@ export function generateProof(
   return {
     eventId: targetEvent.eventId,
     eventHash: targetEvent.hash,
+    hashAlgorithm,
     chainPosition: targetIndex,
     precedingHash,
     verificationSteps,
@@ -134,7 +129,15 @@ export function verifyProof(
 
   // Recompute the event hash and verify it matches
   const recomputed = recomputeHash(event);
-  if (recomputed !== event.hash) return false;
+  if (recomputed === undefined || recomputed !== event.hash) return false;
+  const hashAlgorithm = resolveLedgerEventHashAlgorithm(event);
+  if (!hashAlgorithm) return false;
+  if (proof.hashAlgorithm !== undefined && proof.hashAlgorithm !== hashAlgorithm) {
+    return false;
+  }
+  if (proof.hashAlgorithm === undefined && hashAlgorithm !== "sha256") {
+    return false;
+  }
 
   // All verification steps must have been valid
   if (!proof.proofValid) return false;

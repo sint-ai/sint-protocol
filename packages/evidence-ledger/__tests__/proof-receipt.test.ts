@@ -75,6 +75,8 @@ describe("generateProofReceipt", () => {
       eventId: receipt.eventId,
       eventHash: receipt.eventHash,
       hashChain: receipt.hashChain,
+      hashAlgorithm: receipt.hashAlgorithm,
+      hashChainAlgorithms: receipt.hashChainAlgorithms,
       generatedAt: receipt.generatedAt,
     });
 

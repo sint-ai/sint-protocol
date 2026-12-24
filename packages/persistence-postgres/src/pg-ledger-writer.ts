@@ -18,12 +18,18 @@
  * @module @sint/persistence-postgres/pg-ledger-writer
  */
 
-import type { LedgerQuery, SintLedgerEvent, UUIDv7 } from "@pshkv/core";
+import type { LedgerQuery, SintHashAlgorithm, SintLedgerEvent, UUIDv7 } from "@pshkv/core";
 import type { LedgerStore } from "@pshkv/persistence";
 import type { PgPool } from "./pg-pool.js";
 
+function readHashAlgorithm(value: unknown): SintHashAlgorithm | undefined {
+  if (value == null || value === "") return undefined;
+  return value as SintHashAlgorithm;
+}
+
 /** Map a raw database row to a SintLedgerEvent. */
 function rowToEvent(row: Record<string, unknown>): SintLedgerEvent {
+  const hashAlgorithm = readHashAlgorithm(row["hash_algorithm"]);
   return {
     eventId: row["event_id"] as UUIDv7,
     // sequence_number is stored as a BIGINT string in PG
@@ -33,6 +39,7 @@ function rowToEvent(row: Record<string, unknown>): SintLedgerEvent {
     agentId: String(row["agent_id"]),
     tokenId: row["token_id"] != null ? String(row["token_id"]) : undefined,
     payload: (row["payload"] ?? {}) as Record<string, unknown>,
+    ...(hashAlgorithm !== undefined ? { hashAlgorithm } : {}),
     previousHash: String(row["prev_hash"] ?? row["previous_hash"] ?? "0".repeat(64)),
     hash: String(row["hash"]),
   };
@@ -51,8 +58,8 @@ export class PgLedgerWriter implements LedgerStore {
   async append(event: SintLedgerEvent): Promise<void> {
     await this.pool.query(
       `INSERT INTO sint_ledger_events
-         (event_id, sequence_number, agent_id, token_id, event_type, payload, prev_hash, hash, created_at)
-       VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7, $8, $9)`,
+         (event_id, sequence_number, agent_id, token_id, event_type, payload, prev_hash, hash, hash_algorithm, created_at)
+       VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7, $8, $9, $10)`,
       [
         event.eventId,
         event.sequenceNumber.toString(),
@@ -62,6 +69,7 @@ export class PgLedgerWriter implements LedgerStore {
         JSON.stringify(event.payload),
         event.previousHash,
         event.hash,
+        event.hashAlgorithm ?? null,
         event.timestamp,
       ],
     );

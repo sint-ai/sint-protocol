@@ -10,7 +10,10 @@ CREATE TABLE IF NOT EXISTS sint_ledger_events (
   token_id          TEXT,
   payload           JSONB NOT NULL DEFAULT '{}',
   previous_hash     TEXT NOT NULL,
-  hash              TEXT NOT NULL
+  hash              TEXT NOT NULL,
+  -- NULL means a legacy SHA-256 event. Do not default this to 'sha256':
+  -- historical hashes were computed without hashAlgorithm in the payload.
+  hash_algorithm    TEXT
 );
 
 CREATE INDEX IF NOT EXISTS idx_ledger_agent_id ON sint_ledger_events (agent_id);

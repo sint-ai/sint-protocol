@@ -13,6 +13,7 @@ import {
   type ISO8601,
   type SHA256,
   type SintEventType,
+  type SintHashAlgorithm,
   type SintLedgerEvent,
 } from "@pshkv/core";
 import { sha256 } from "@noble/hashes/sha2";
@@ -82,6 +83,7 @@ export interface SerializedLedgerEvent {
   readonly agentId: Ed25519PublicKey;
   readonly tokenId?: string;
   readonly payload: Record<string, unknown>;
+  readonly hashAlgorithm?: SintHashAlgorithm;
   readonly previousHash: SHA256;
   readonly hash: SHA256;
 }
@@ -253,6 +255,7 @@ function serializeEvent(event: SintLedgerEvent): SerializedLedgerEvent {
     agentId: event.agentId,
     ...(event.tokenId !== undefined ? { tokenId: event.tokenId } : {}),
     payload: event.payload,
+    ...(event.hashAlgorithm !== undefined ? { hashAlgorithm: event.hashAlgorithm } : {}),
     previousHash: event.previousHash,
     hash: event.hash,
   };

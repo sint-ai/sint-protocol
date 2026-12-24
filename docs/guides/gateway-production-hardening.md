@@ -42,6 +42,7 @@ the [embodied authorization roadmap](../roadmaps/embodied-authorization-whitepap
 | `SINT_WS_ALLOW_QUERY_API_KEY` | `false` | API keys must not appear in URLs, logs, browser history, or proxy traces. |
 | `SINT_TRUSTED_ISSUERS` | comma-separated Ed25519 root public keys | Prevents self-issued capability tokens from becoming authority. |
 | `SINT_LEDGER_SIGNING_KEY` | stable Ed25519 private key from a secret manager | Signs ledger proof responses across process restarts. |
+| `SINT_LEDGER_HASH_ALGORITHM` | `sha256` (default), `sha384`, or `sha512` | Selects the hash algorithm for newly appended ledger events. Unsupported values fail startup. After migrating to a stronger algorithm, keep this setting; restoring a stronger head under a weaker algorithm fails closed. |
 | `SINT_APPROVAL_OPERATOR_KEYS` | comma-separated Ed25519 operator public keys | Production approval votes require a fresh signature from a non-agent allowlisted key. |
 | `SINT_SIMULATION_SIGNERS` | comma-separated Ed25519 simulator public keys | T2/T3 requests require a fresh, exact, signed V2 simulation pass receipt before they can continue to approval or execution. |
 | `SINT_ALLOWED_ORIGINS` | explicit browser origins, if needed | Production browser requests from other origins are refused. |

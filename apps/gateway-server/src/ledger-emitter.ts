@@ -1,13 +1,19 @@
 /** Acknowledge primary persistence before authorization; latch on uncertain delivery. */
-import { ok, err, type SintEventType, type SintLedgerEvent, type Result } from "@pshkv/core";
+import { ok, err, type SintEventType, type SintHashAlgorithm, type SintLedgerEvent, type Result } from "@pshkv/core";
 import { LedgerWriter } from "@pshkv/gate-evidence-ledger";
 import type { LedgerStore } from "@pshkv/persistence";
 import type { LedgerEmitter } from "@pshkv/gate-policy-gateway";
 
 /** Full replay checks hashes and contiguous sequence numbers before resuming. */
-export async function restorePersistedLedger(store: LedgerStore): Promise<Result<LedgerWriter, string>> {
+export async function restorePersistedLedger(
+  store: LedgerStore,
+  hashAlgorithm?: SintHashAlgorithm,
+): Promise<Result<LedgerWriter, string>> {
   return Promise.resolve().then(() => store.query({})).then(events => {
-    const restored = LedgerWriter.restore(events);
+    const restored = LedgerWriter.restore(
+      events,
+      hashAlgorithm !== undefined ? { hashAlgorithm } : undefined,
+    );
     return restored.ok ? restored : err("LEDGER_CHAIN_INVALID");
   }).catch(() => err("LEDGER_RESTORE_UNAVAILABLE"));
 }

@@ -18,7 +18,8 @@
  */
 
 import type { CsmlCoefficients, SintLedgerEvent } from "@pshkv/core";
-import { DEFAULT_CSML_COEFFICIENTS, canonicalJsonStringify } from "@pshkv/core";
+import { DEFAULT_CSML_COEFFICIENTS } from "@pshkv/core";
+import { computeLedgerEventHash } from "./hash.js";
 
 /**
  * Decomposed CSML component values for transparency and debugging.
@@ -61,21 +62,8 @@ export interface CsmlResult {
 
 // ─── Chain verification ───────────────────────────────────────────────────────
 
-import { sha256 } from "@noble/hashes/sha2";
-import { bytesToHex } from "@noble/hashes/utils";
-
-function canonicalHash(event: SintLedgerEvent): string {
-  const canonical = canonicalJsonStringify({
-    eventId: event.eventId,
-    sequenceNumber: event.sequenceNumber.toString(),
-    timestamp: event.timestamp,
-    eventType: event.eventType,
-    agentId: event.agentId,
-    tokenId: event.tokenId,
-    payload: event.payload,
-    previousHash: event.previousHash,
-  });
-  return bytesToHex(sha256(new TextEncoder().encode(canonical)));
+function canonicalHash(event: SintLedgerEvent): string | undefined {
+  return computeLedgerEventHash(event);
 }
 
 function verifyChainWindow(events: readonly SintLedgerEvent[]): boolean {
@@ -86,7 +74,8 @@ function verifyChainWindow(events: readonly SintLedgerEvent[]): boolean {
   for (let i = 1; i < sorted.length; i++) {
     const prev = sorted[i - 1]!;
     const curr = sorted[i]!;
-    if (curr.previousHash !== canonicalHash(prev)) return false;
+    const previousDigest = canonicalHash(prev);
+    if (previousDigest === undefined || curr.previousHash !== previousDigest) return false;
     if (curr.sequenceNumber !== prev.sequenceNumber + 1n) return false;
   }
   return true;

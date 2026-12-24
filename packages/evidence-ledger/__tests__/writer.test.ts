@@ -60,6 +60,7 @@ describe("LedgerWriter", () => {
     });
 
     expect(event.hash).toMatch(/^[0-9a-f]{64}$/);
+    expect(event.hashAlgorithm).toBe("sha256");
   });
 
   it("verifyChain() returns ok for valid chain", () => {

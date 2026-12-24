@@ -1,4 +1,15 @@
 export { LedgerWriter } from "./writer.js";
+export type { LedgerWriterOptions } from "./writer.js";
+export {
+  DEFAULT_LEDGER_HASH_ALGORITHM,
+  LEDGER_GENESIS_HASH,
+  LEDGER_HASH_ALGORITHMS,
+  computeLedgerEventHash,
+  hashLedgerDigest,
+  isLedgerHashAlgorithm,
+  resolveLedgerEventHashAlgorithm,
+  verifyLedgerEventHash,
+} from "./hash.js";
 export { EvidenceLedgerSimulationReceiptRecorder } from "./simulation-receipt-recorder.js";
 export { queryLedger, replayEvents } from "./reader.js";
 export {

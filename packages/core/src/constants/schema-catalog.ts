@@ -538,6 +538,7 @@ const EVIDENCE_EVENT_SCHEMA: JsonSchemaDoc = {
     agentId: { type: "string" },
     tokenId: { type: "string" },
     payload: { type: "object" },
+    hashAlgorithm: { type: "string", enum: ["sha256", "sha384", "sha512"] },
     previousHash: { type: "string" },
     hash: { type: "string" },
   },

@@ -13,6 +13,7 @@ import type {
   Ed25519Signature,
   ISO8601,
   SHA256,
+  SintHashAlgorithm,
   UUIDv7,
 } from "./primitives.js";
 
@@ -150,8 +151,10 @@ export type SintEventType =
 /**
  * A single immutable event in the Evidence Ledger.
  *
- * Events form a hash chain — each event includes the SHA-256 hash
- * of the previous event, providing tamper-evident integrity.
+ * Events form a hash chain — each event includes the hash of the
+ * previous event, providing tamper-evident integrity. Legacy events
+ * omit `hashAlgorithm` and are verified as SHA-256. New events carry
+ * `hashAlgorithm` so SHA-256, SHA-384, and SHA-512 can coexist.
  *
  * @example
  * ```ts
@@ -190,10 +193,16 @@ export interface SintLedgerEvent {
   /** Event-specific payload data. */
   readonly payload: Record<string, unknown>;
 
-  /** SHA-256 hash of the previous event (chain integrity). */
+  /**
+   * Hash algorithm used to compute `hash`. Absent on legacy SHA-256 events.
+   * When present, the value is bound into the event hash.
+   */
+  readonly hashAlgorithm?: SintHashAlgorithm;
+
+  /** Hash of the previous event (chain integrity). */
   readonly previousHash: SHA256;
 
-  /** SHA-256 hash of this event (computed over all fields above). */
+  /** Hash of this event (computed over all fields above except `hash`). */
   readonly hash: SHA256;
 
   // ROSClaw integration fields — enables cross-system CSML computation
@@ -218,6 +227,18 @@ export interface SintProofReceipt {
 
   /** The sequence of hashes from this event to a trust anchor. */
   readonly hashChain: readonly SHA256[];
+
+  /**
+   * Hash algorithm of the attested event. Bound into the signed payload
+   * for newly generated receipts. Absent on legacy receipts.
+   */
+  readonly hashAlgorithm?: SintHashAlgorithm;
+
+  /**
+   * Hash algorithm of each entry in `hashChain`, in the same order.
+   * Present on newly generated receipts so mixed-profile chains stay bound.
+   */
+  readonly hashChainAlgorithms?: readonly SintHashAlgorithm[];
 
   /** Timestamp of receipt generation. */
   readonly generatedAt: ISO8601;

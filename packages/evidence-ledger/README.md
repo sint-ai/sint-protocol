@@ -1,6 +1,6 @@
 # @sint/gate-evidence-ledger
 
-SHA-256 hash-chained, tamper-evident audit log for AI agent actions. Every policy decision is recorded with cryptographic integrity guarantees.
+Hash-chained, tamper-evident audit log for AI agent actions. Every policy decision is recorded with cryptographic integrity guarantees. Default writes remain SHA-256; SHA-384 and SHA-512 are available for mixed-profile migration.
 
 ## Install
 
@@ -35,7 +35,8 @@ console.log(integrity.valid); // true — no entries tampered
 
 ## Features
 
-- **SHA-256 hash chain** — each entry includes hash of previous entry
+- **Hash chain** — each entry includes the hash of the previous entry
+- **Hash agility** — events carry `hashAlgorithm` (`sha256`, `sha384`, or `sha512`); legacy events without the field verify as SHA-256
 - **Tamper detection** — broken chain = evidence of modification
 - **SIEM export** — syslog, JSON-Lines, CEF output formats
 - **NIST chain-of-custody** — proof receipts for compliance
