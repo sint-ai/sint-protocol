@@ -26,6 +26,12 @@ describe("Configuration", () => {
     delete process.env.SINT_LEDGER_HASH_ALGORITHM;
     delete process.env.SINT_APPROVAL_OPERATOR_KEYS;
     delete process.env.SINT_SIMULATION_SIGNERS;
+    delete process.env.SINT_TLS_CERT;
+    delete process.env.SINT_TLS_KEY;
+    delete process.env.SINT_TLS_CLIENT_CA;
+    delete process.env.SINT_TLS_MIN_VERSION;
+    delete process.env.SINT_TLS_PROFILE;
+    delete process.env.SINT_REQUIRE_TLS;
   });
 
   afterEach(() => {
@@ -43,6 +49,49 @@ describe("Configuration", () => {
     expect(config.wsAllowQueryApiKey).toBe(true);
     expect(config.apiKey).toBeUndefined();
     expect(config.ledgerHashAlgorithm).toBe("sha256");
+    expect(config.tlsMinVersion).toBe("TLSv1.2");
+    expect(config.tlsProfile).toBe("classic");
+    expect(config.requireTls).toBe(false);
+    expect(config.tlsCertPath).toBeUndefined();
+  });
+
+  it("fails closed when only one TLS credential path is set", () => {
+    process.env.SINT_TLS_CERT = "/tmp/gateway.crt";
+    expect(() => loadConfig()).toThrow("SINT_TLS_CERT and SINT_TLS_KEY must be set together");
+  });
+
+  it("fails closed when client CA is set without server TLS credentials", () => {
+    process.env.SINT_TLS_CLIENT_CA = "/tmp/client-ca.crt";
+    expect(() => loadConfig()).toThrow("SINT_TLS_CLIENT_CA requires SINT_TLS_CERT and SINT_TLS_KEY");
+  });
+
+  it("fails closed when TLS is required without certificates", () => {
+    process.env.SINT_REQUIRE_TLS = "true";
+    expect(() => loadConfig()).toThrow("SINT_REQUIRE_TLS=true requires SINT_TLS_CERT and SINT_TLS_KEY");
+  });
+
+  it("fails closed on an unsupported TLS minimum version", () => {
+    process.env.SINT_TLS_MIN_VERSION = "TLSv1.1";
+    expect(() => loadConfig()).toThrow('SINT_TLS_MIN_VERSION must be "TLSv1.2" or "TLSv1.3"');
+  });
+
+  it("fails closed for in-process hybrid or PQ TLS experiment profiles", () => {
+    process.env.SINT_TLS_PROFILE = "hybrid-experiment";
+    expect(() => loadConfig()).toThrow("SINT_TLS_PROFILE=hybrid-experiment is unsupported in-process and fails closed");
+
+    process.env.SINT_TLS_PROFILE = "pq-experiment";
+    expect(() => loadConfig()).toThrow("SINT_TLS_PROFILE=pq-experiment is unsupported in-process and fails closed");
+  });
+
+  it("accepts classical TLS credential paths", () => {
+    process.env.SINT_TLS_CERT = "/tmp/gateway.crt";
+    process.env.SINT_TLS_KEY = "/tmp/gateway.key";
+    process.env.SINT_TLS_MIN_VERSION = "TLSv1.3";
+    const config = loadConfig();
+    expect(config.tlsCertPath).toBe("/tmp/gateway.crt");
+    expect(config.tlsKeyPath).toBe("/tmp/gateway.key");
+    expect(config.tlsMinVersion).toBe("TLSv1.3");
+    expect(config.tlsProfile).toBe("classic");
   });
 
   it("accepts a stronger ledger hash algorithm", () => {

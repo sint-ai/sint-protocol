@@ -37,6 +37,9 @@ export function applyMiddleware(app: Hono): void {
     const requestId = c.req.header("x-request-id") ?? generateUUIDv7();
     c.header("x-request-id", requestId);
     await next();
+    if (c.req.url.startsWith("https:")) {
+      c.header("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+    }
   });
 
   // Error handler

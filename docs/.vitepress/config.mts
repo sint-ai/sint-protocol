@@ -42,6 +42,7 @@ export default defineConfig({
           { text: "Docker Deployment", link: "/guides/docker-deployment" },
           { text: "Persistence Baseline", link: "/guides/persistence-baseline" },
           { text: "Gateway Production Hardening", link: "/guides/gateway-production-hardening" },
+          { text: "Gateway Transport Hardening", link: "/guides/gateway-transport-hardening" },
           { text: "Production Slice Verification", link: "/guides/production-slice-verification" },
           { text: "WebSocket Approvals", link: "/guides/websocket-approvals" },
           { text: "Gazebo ROS2 Validation", link: "/guides/gazebo-ros2-validation" },

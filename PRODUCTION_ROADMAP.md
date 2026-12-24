@@ -132,7 +132,10 @@ Status:
   and require an operator-supplied provider
 - non-classic token profiles currently fail closed with
   `UNSUPPORTED_CRYPTO_PROFILE` unless that provider is registered
-- hybrid issuance, ledger hash migration, and transport hardening remain open
+- hybrid issuance is available only with operator-supplied ML-DSA-65 providers
+- Evidence Ledger hash agility (`sha256`/`sha384`/`sha512`) is implemented
+- classical gateway TLS transport hardening is implemented; PQ TLS is not claimed
+- an audited ML-DSA-65 provider remains open
 - detailed migration plan lives in
   `docs/roadmaps/post-quantum-crypto-agility.md`
 

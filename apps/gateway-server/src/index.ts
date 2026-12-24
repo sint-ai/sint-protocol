@@ -8,8 +8,10 @@
  */
 
 import { serve } from "@hono/node-server";
+import { createServer as createHttpsServer } from "node:https";
 import { createApp, createPersistentContext } from "./server.js";
 import { loadConfig } from "./config.js";
+import { loadGatewayTlsServerOptions } from "./tls.js";
 import { attachApprovalsWebSocket } from "./ws/approvals-websocket.js";
 
 async function main(): Promise<void> {
@@ -21,22 +23,36 @@ async function main(): Promise<void> {
     rateLimitMax: config.rateLimitMax,
   });
 
-  const server = serve({ fetch: app.fetch, port: config.port }, (info) => {
-    console.log(`
+  const tlsOptions = loadGatewayTlsServerOptions(config);
+  const scheme = tlsOptions ? "https" : "http";
+  const wsScheme = tlsOptions ? "wss" : "ws";
+  const server = serve(
+    tlsOptions
+      ? {
+          fetch: app.fetch,
+          port: config.port,
+          createServer: createHttpsServer,
+          serverOptions: tlsOptions,
+        }
+      : { fetch: app.fetch, port: config.port },
+    (info) => {
+      console.log(`
   ╔═══════════════════════════════════════════════╗
   ║         SINT GATE — Policy Gateway            ║
   ║         Security Wedge for Physical AI        ║
   ╠═══════════════════════════════════════════════╣
-  ║  Server:  http://localhost:${info.port}              ║
-  ║  Health:  http://localhost:${info.port}/v1/health     ║
-  ║  Approvals SSE: http://localhost:${info.port}/v1/approvals/events ║
-  ║  Approvals WS:  ws://localhost:${info.port}/v1/approvals/ws ║
+  ║  Server:  ${scheme}://localhost:${info.port}              ║
+  ║  Health:  ${scheme}://localhost:${info.port}/v1/health     ║
+  ║  Approvals SSE: ${scheme}://localhost:${info.port}/v1/approvals/events ║
+  ║  Approvals WS:  ${wsScheme}://localhost:${info.port}/v1/approvals/ws ║
   ║  Mode:    ${config.env.padEnd(35)}║
   ║  Store:   ${config.store.padEnd(35)}║
   ║  Cache:   ${config.cache.padEnd(35)}║
+  ║  TLS:     ${(tlsOptions ? `classic ${config.tlsMinVersion}+` : "off (HTTP)").padEnd(35)}║
   ╚═══════════════════════════════════════════════╝
   `);
-  });
+    },
+  );
 
   // WebSocket approval transport (Issue #2): low-latency queue updates.
   attachApprovalsWebSocket(server as any, ctx, {

@@ -260,3 +260,27 @@ describe("Post-quantum Gate 4 ledger hash agility", () => {
     expect(restored.value.verifyChain().ok).toBe(true);
   });
 });
+
+describe("Post-quantum Gate 5 transport independence", () => {
+  it("keeps unconfigured hybrid/PQ token profiles fail-closed independently of TLS", () => {
+    const issuer = generateKeypair();
+    const subject = generateKeypair();
+    const result = issueCapabilityToken(
+      {
+        issuer: issuer.publicKey,
+        subject: subject.publicKey,
+        resource: "mcp://filesystem/readFile",
+        actions: ["call"],
+        constraints: {},
+        delegationChain: { parentTokenId: null, depth: 0, attenuated: false },
+        expiresAt: futureISO(4),
+        revocable: true,
+        cryptoProfile: "hybrid-ed25519-mldsa65",
+      },
+      issuer.privateKey,
+    );
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.error).toBe("UNSUPPORTED_CRYPTO_PROFILE");
+  });
+});

@@ -38,6 +38,22 @@ export interface SintConfig {
   approvalOperatorKeys?: readonly string[];
   /** Ed25519 public keys trusted to sign simulation receipts. */
   simulationSignerKeys?: readonly string[];
+  /** PEM path for in-process TLS. Must be set together with tlsKeyPath. */
+  tlsCertPath?: string;
+  /** PEM path for the in-process TLS private key. Must be set together with tlsCertPath. */
+  tlsKeyPath?: string;
+  /** Optional PEM CA path. When set, the gateway requires a verified client certificate. */
+  tlsClientCaPath?: string;
+  /** Minimum TLS version when in-process TLS is enabled. Default: TLSv1.2. */
+  tlsMinVersion: "TLSv1.2" | "TLSv1.3";
+  /**
+   * TLS profile. Only `classic` is supported in-process.
+   * Hybrid/PQ experiment profiles fail closed; they are documented separately
+   * from application token signatures.
+   */
+  tlsProfile: "classic" | "hybrid-experiment" | "pq-experiment";
+  /** When true, startup fails unless in-process TLS certificate and key are configured. */
+  requireTls: boolean;
 }
 
 function parsePositiveInt(name: string, raw: string, fallback?: number): number {
@@ -121,6 +137,42 @@ export function loadConfig(): SintConfig {
     process.env.SINT_WS_ALLOW_QUERY_API_KEY,
     true,
   );
+  const tlsCertPath = process.env.SINT_TLS_CERT?.trim() || undefined;
+  const tlsKeyPath = process.env.SINT_TLS_KEY?.trim() || undefined;
+  const tlsClientCaPath = process.env.SINT_TLS_CLIENT_CA?.trim() || undefined;
+  const tlsMinVersionRaw = process.env.SINT_TLS_MIN_VERSION ?? "TLSv1.2";
+  if (tlsMinVersionRaw !== "TLSv1.2" && tlsMinVersionRaw !== "TLSv1.3") {
+    throw new Error('SINT_TLS_MIN_VERSION must be "TLSv1.2" or "TLSv1.3"');
+  }
+  const tlsMinVersion = tlsMinVersionRaw;
+  const tlsProfileRaw = process.env.SINT_TLS_PROFILE ?? "classic";
+  if (
+    tlsProfileRaw !== "classic" &&
+    tlsProfileRaw !== "hybrid-experiment" &&
+    tlsProfileRaw !== "pq-experiment"
+  ) {
+    throw new Error('SINT_TLS_PROFILE must be "classic", "hybrid-experiment", or "pq-experiment"');
+  }
+  const tlsProfile = tlsProfileRaw;
+  const requireTls = parseBoolean("SINT_REQUIRE_TLS", process.env.SINT_REQUIRE_TLS, false);
+
+  if ((tlsCertPath && !tlsKeyPath) || (!tlsCertPath && tlsKeyPath)) {
+    throw new Error("SINT_TLS_CERT and SINT_TLS_KEY must be set together");
+  }
+  if (tlsClientCaPath && (!tlsCertPath || !tlsKeyPath)) {
+    throw new Error("SINT_TLS_CLIENT_CA requires SINT_TLS_CERT and SINT_TLS_KEY");
+  }
+  if (requireTls && (!tlsCertPath || !tlsKeyPath)) {
+    throw new Error("SINT_REQUIRE_TLS=true requires SINT_TLS_CERT and SINT_TLS_KEY");
+  }
+  if (tlsProfile !== "classic") {
+    throw new Error(
+      `SINT_TLS_PROFILE=${tlsProfile} is unsupported in-process and fails closed. ` +
+        "Node TLS cannot verify hybrid or PQ groups. Keep SINT_TLS_PROFILE=classic " +
+        "and run any hybrid/PQ TLS experiment at a separately verified OpenSSL/OQS terminator. " +
+        "TLS experiments are independent of application token signatures.",
+    );
+  }
 
   if (env === "production") {
     if (store !== "postgres") {
@@ -168,5 +220,11 @@ export function loadConfig(): SintConfig {
     ledgerHashAlgorithm,
     approvalOperatorKeys,
     simulationSignerKeys,
+    tlsCertPath,
+    tlsKeyPath,
+    tlsClientCaPath,
+    tlsMinVersion,
+    tlsProfile,
+    requireTls,
   };
 }

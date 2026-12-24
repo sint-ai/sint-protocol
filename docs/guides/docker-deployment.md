@@ -72,12 +72,23 @@ SQL migration files in `packages/persistence/migrations/` are applied automatica
 | `SINT_RATE_LIMIT`         | `100`           | Max requests per minute per client                        |
 | `SINT_WS_ALLOW_QUERY_API_KEY` | `true` (dev) / `false` (prod recommended) | Allow `?apiKey=` auth on `/v1/approvals/ws` |
 | `SINT_SIMULATION_SIGNERS` | _(unset)_ | Comma-separated Ed25519 public keys trusted to sign V2 simulation receipts |
+| `SINT_TLS_CERT` | _(unset)_ | PEM certificate path for optional in-process classical TLS |
+| `SINT_TLS_KEY` | _(unset)_ | PEM private-key path; must be set together with `SINT_TLS_CERT` |
+| `SINT_TLS_CLIENT_CA` | _(unset)_ | Optional client CA; when set, mutual TLS is required |
+| `SINT_TLS_MIN_VERSION` | `TLSv1.2` | Minimum TLS version: `TLSv1.2` or `TLSv1.3` |
+| `SINT_TLS_PROFILE` | `classic` | In-process TLS profile. Hybrid/PQ experiment values fail closed. |
 
 When `SINT_ENV=production` or `NODE_ENV=production`, the gateway requires
 `SINT_STORE=postgres`, `SINT_CACHE=redis`, a non-empty `SINT_API_KEY`,
 `SINT_REQUIRE_SIGNATURES=true`, `SINT_WS_ALLOW_QUERY_API_KEY=false`, trusted
 root issuers, a ledger signing key, approval operator keys, and trusted
 simulation signer keys. T2/T3 requests without signed simulation evidence deny.
+
+Compose profiles still publish HTTP on port 3100 for local health checks.
+Production should terminate classical TLS in-process or at a reverse proxy.
+Do not describe a deployment as PQ TLS unless that terminator has verified the
+negotiated group. See [gateway transport hardening](./gateway-transport-hardening.md).
+TLS configuration is independent of capability-token signatures.
 
 ### Dashboard (`dashboard` service)
 
