@@ -47,7 +47,10 @@ export type {
   EvidenceSequenceStore,
   PermissiveEnvelopeSpec,
 } from "./evidence-gated-envelope.js";
-export { StaticSpatialCorridorVerifier } from "./spatial-corridor.js";
+export {
+  StaticSpatialCorridorVerifier,
+  staticCorridorVerifierFromCatalog,
+} from "./spatial-corridor.js";
 export type {
   CorridorPoint,
   StaticCorridorGeometry,

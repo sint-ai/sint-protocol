@@ -7,11 +7,16 @@
  */
 
 import type {
+  CorridorOccupant,
   GeoPolygon,
   SintCapabilityToken,
   SintRequest,
 } from "@pshkv/core";
-import { isPointInPolygon } from "@pshkv/gate-capability-tokens";
+import {
+  evaluateCorridorOccupancy,
+  isPointInCorridorPolygon,
+  resolveCorridorGeometry,
+} from "@pshkv/core";
 import type { SpatialCorridorVerifierPlugin } from "./gateway.js";
 
 export interface CorridorPoint {
@@ -67,9 +72,12 @@ export class StaticSpatialCorridorVerifier implements SpatialCorridorVerifierPlu
     if (!position) {
       return { verified: false, reason: "missing currentPosition" };
     }
+    if (!isFinitePoint(position)) {
+      return { verified: false, reason: "invalid currentPosition" };
+    }
 
     const point = { x: position.x, y: position.y };
-    const insideCorridor = isPointInPolygon(point, geometry.polygon);
+    const insideCorridor = isPointInCorridorPolygon(point, geometry.polygon);
     const lateralDeviationMeters = geometry.centerline
       ? distanceToPolyline(point, geometry.centerline)
       : undefined;
@@ -98,6 +106,120 @@ export class StaticSpatialCorridorVerifier implements SpatialCorridorVerifierPlu
     }
     return this.resolver[corridorId];
   }
+}
+
+/**
+ * Bind a GeoJSON corridor catalog to the static verifier used by intercept().
+ * Unknown or malformed catalog entries fail closed at verification time.
+ */
+export function staticCorridorVerifierFromCatalog(
+  catalog: Readonly<Record<string, unknown>>,
+): StaticSpatialCorridorVerifier {
+  return new StaticSpatialCorridorVerifier((corridorId) => {
+    const resolved = resolveCorridorGeometry(corridorId, catalog);
+    if (!resolved.ok) {
+      return undefined;
+    }
+    return resolved.value;
+  });
+}
+
+export function resolveSpatialCorridorPolygon(
+  corridorId: string | undefined,
+  catalog: Readonly<Record<string, unknown>> | undefined,
+  fallbackGeofence: GeoPolygon | undefined,
+): { readonly ok: true; readonly polygon: GeoPolygon; readonly verifierRef?: string }
+  | { readonly ok: false; readonly reason: string } {
+  if (corridorId && catalog) {
+    const resolved = resolveCorridorGeometry(corridorId, catalog);
+    if (!resolved.ok) {
+      return { ok: false, reason: resolved.error.message };
+    }
+    return {
+      ok: true,
+      polygon: resolved.value.polygon,
+      verifierRef: resolved.value.verifierRef,
+    };
+  }
+  if (fallbackGeofence) {
+    return { ok: true, polygon: fallbackGeofence };
+  }
+  return { ok: false, reason: "corridor geometry is required for occupancy checks" };
+}
+
+export function evaluateSpatialCorridorOccupancy(input: {
+  readonly corridorId: string;
+  readonly polygon: GeoPolygon;
+  readonly occupants: readonly CorridorOccupant[];
+  readonly maxRobotsPerZone: number;
+  readonly minConvoySpacingMeters: number;
+  readonly requesterId: string;
+  readonly requesterPosition: CorridorPoint;
+}): {
+  readonly allowed: boolean;
+  readonly reason?: string;
+  readonly occupancyCount: number;
+  readonly occupantIds: readonly string[];
+} {
+  const occupants = [...input.occupants];
+  if (!occupants.some((occupant) => occupant.robotId === input.requesterId)) {
+    occupants.push({
+      robotId: input.requesterId,
+      corridorId: input.corridorId,
+      position: input.requesterPosition,
+    });
+  }
+
+  const report = evaluateCorridorOccupancy({
+    corridorId: input.corridorId,
+    polygon: input.polygon,
+    occupants,
+    maxRobotsPerZone: input.maxRobotsPerZone,
+    minConvoySpacingMeters: input.minConvoySpacingMeters,
+  });
+  if (!report.ok) {
+    return {
+      allowed: false,
+      reason: report.error.message,
+      occupancyCount: 0,
+      occupantIds: [],
+    };
+  }
+  if (report.value.overCapacity) {
+    return {
+      allowed: false,
+      reason: `Corridor occupancy ${report.value.occupancyCount} exceeds maxRobotsPerZone ${input.maxRobotsPerZone}`,
+      occupancyCount: report.value.occupancyCount,
+      occupantIds: report.value.occupantIds,
+    };
+  }
+  if (report.value.spacingViolations.length > 0) {
+    const violation = report.value.spacingViolations[0]!;
+    return {
+      allowed: false,
+      reason: `Convoy spacing ${violation.distanceMeters}m is below minimum ${input.minConvoySpacingMeters}m`,
+      occupancyCount: report.value.occupancyCount,
+      occupantIds: report.value.occupantIds,
+    };
+  }
+  return {
+    allowed: true,
+    occupancyCount: report.value.occupancyCount,
+    occupantIds: report.value.occupantIds,
+  };
+}
+
+export function findNoGoViolation(
+  position: CorridorPoint,
+  noGoZones: readonly GeoPolygon[],
+): GeoPolygon | undefined {
+  return noGoZones.find((zone) => isPointInCorridorPolygon(position, zone));
+}
+
+export function isFinitePoint(point: { readonly x: number; readonly y: number; readonly z?: number }): boolean {
+  return Number.isFinite(point.x)
+    && Number.isFinite(point.y)
+    && (point.z === undefined || Number.isFinite(point.z));
 }
 
 function distanceToPolyline(point: CorridorPoint, line: readonly CorridorPoint[]): number {

@@ -14,6 +14,7 @@ import type {
   SintVerifiableComputeProofType,
 } from "./capability-token.js";
 import type { HumanAuthorityProof } from "./authority.js";
+import type { CorridorOccupant } from "../spatial-corridor.js";
 import type { DeploymentEvidenceRef } from "./deployment-envelope.js";
 import type { ManufacturingExecutionContext } from "./manufacturing-execution.js";
 import type { SimulationEvidenceReceipt } from "./simulation-evidence.js";
@@ -200,6 +201,11 @@ export interface SintExecutionContext {
   readonly hardwareSafety?: SintHardwareSafetyContext;
   /** Pre-approved execution corridor, if this request is executing under one. */
   readonly preapprovedCorridor?: SintPreapprovedCorridor;
+  /**
+   * Fleet occupancy snapshot for corridor capacity and convoy spacing checks.
+   * Required when the token envelope declares occupancy limits.
+   */
+  readonly corridorOccupants?: readonly CorridorOccupant[];
   /** Compact append-only factory evidence chain for operator approval context. */
   readonly factoryReceiptChain?: readonly SintFactoryReceiptChainEntry[];
   /** Privacy-preserving human authority proof attached to the request. */

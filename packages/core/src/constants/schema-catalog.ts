@@ -172,6 +172,25 @@ const REQUEST_SCHEMA: JsonSchemaDoc = {
           },
           additionalProperties: false,
         },
+        corridorOccupants: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              robotId: { type: "string" },
+              corridorId: { type: "string" },
+              position: {
+                type: "object",
+                properties: {
+                  x: { type: "number" },
+                  y: { type: "number" },
+                },
+                additionalProperties: false,
+              },
+            },
+            additionalProperties: false,
+          },
+        },
         humanAuthority: {
           type: "object",
           properties: {
@@ -681,6 +700,9 @@ const CONSTRAINT_ENVELOPE_SCHEMA: JsonSchemaDoc = {
         maxLocalizationAgeMs: { type: "number", minimum: 0 },
         minLocalizationConfidence: { type: "number", minimum: 0, maximum: 1 },
         frameId: { type: "string" },
+        maxRobotsPerZone: { type: "integer", minimum: 1 },
+        minConvoySpacingMeters: { type: "number", minimum: 0 },
+        noGoZones: { type: "array" },
       },
       additionalProperties: false,
     },
