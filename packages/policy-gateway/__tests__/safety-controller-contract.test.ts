@@ -29,7 +29,9 @@ import type { SafetyPermitPlugin, SafetyPermitResult } from "../src/safety-permi
 const CLOCK_START_MS = Date.parse("2026-12-24T10:00:00.000Z");
 
 function futureISO(hours = 1): string {
-  return new Date(CLOCK_START_MS + hours * 3_600_000)
+  // issueCapabilityToken() and intercept-time expiry checks use wall-clock time.
+  // Keep the frozen ManualSafetyControllerClock for PolicyGateway determinism.
+  return new Date(Math.max(Date.now(), CLOCK_START_MS) + hours * 3_600_000)
     .toISOString()
     .replace(/\.(\d{3})Z$/, ".$1000Z");
 }

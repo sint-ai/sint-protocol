@@ -23,7 +23,11 @@ const fixture = loadSafetyControllerContractLatencyFixture();
 const clockStartMs = Date.parse(fixture.bounds.clockStartIso);
 
 function futureISO(): string {
-  return new Date(clockStartMs + 3_600_000).toISOString().replace(/\.(\d{3})Z$/, ".$1000Z");
+  // issueCapabilityToken() and intercept-time expiry checks use wall-clock time.
+  // Keep the frozen ManualSafetyControllerClock for PolicyGateway determinism.
+  return new Date(Math.max(Date.now(), clockStartMs) + 3_600_000)
+    .toISOString()
+    .replace(/\.(\d{3})Z$/, ".$1000Z");
 }
 
 describe("Safety-controller contract and latency conformance", () => {
