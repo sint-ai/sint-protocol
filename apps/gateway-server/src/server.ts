@@ -35,7 +35,7 @@ import {
   RedisCache,
   RedisRevocationBus,
 } from "@pshkv/persistence";
-import { ApprovalTier, err, type SintCapabilityToken } from "@pshkv/core";
+import { ApprovalTier, type SintCapabilityToken } from "@pshkv/core";
 import { createRedisClient } from "./redis-factory.js";
 import { applyMiddleware } from "./middleware.js";
 import { ed25519Auth, apiKeyAuth, rateLimit } from "./middleware/auth.js";
@@ -64,6 +64,7 @@ export interface ServerContext {
   readonly revocationStore: RevocationStore;
   readonly ledger: LedgerWriter;
   readonly ledgerStore: LedgerStore;
+  readonly appendEvent: ReturnType<typeof createPersistedLedgerEmitter>;
   readonly gateway: PolicyGateway;
   readonly approvalQueue: ApprovalQueue;
   readonly cache: CacheStore;
@@ -108,6 +109,7 @@ export function createContext(): ServerContext {
   const registryStore = new InMemoryRegistryStore();
   const missionManifestStore = new InMemoryMissionManifestStore();
 
+  const appendEvent = createPersistedLedgerEmitter(ledger, ledgerStore);
   const gateway = new PolicyGateway({
     resolveToken: async (id) => tokenStore.get(id),
     ...(process.env.SINT_TRUSTED_ISSUERS
@@ -115,7 +117,7 @@ export function createContext(): ServerContext {
       : {}),
     revocationStore,
     csmlEscalation: createDefaultCsmlEscalator(ledger),
-    emitLedgerEvent: createPersistedLedgerEmitter(ledger, ledgerStore),
+    emitLedgerEvent: appendEvent,
   });
 
   // Wire revocation bus → local store sync
@@ -128,6 +130,7 @@ export function createContext(): ServerContext {
     revocationStore,
     ledger,
     ledgerStore,
+    appendEvent,
     gateway,
     approvalQueue,
     cache,
@@ -155,7 +158,7 @@ export function createContext(): ServerContext {
  * - RedisCache: Distributed TTL cache for hot token lookups
  * - RedisRevocationBus: Pub/sub for <1s revocation propagation across nodes
  */
-export async function createPersistentContext(config: SintConfig): Promise<ServerContext> {
+export async function createPersistentContext(config: SintConfig, redisNamespace?: string): Promise<ServerContext> {
   if (config.env === "production" && !config.simulationSignerKeys?.length) {
     throw new Error("SINT_SIMULATION_SIGNERS is required when SINT_ENV/NODE_ENV=production");
   }
@@ -204,11 +207,12 @@ export async function createPersistentContext(config: SintConfig): Promise<Serve
     // Fail-fast connectivity check so deploy issues surface at startup.
     await redisPublisher.ping();
     await redisCacheClient.ping();
-    cache = new RedisCache(redisCacheClient);
+    cache = new RedisCache(redisCacheClient, redisNamespace);
     const redisUrl = config.redisUrl;
     revocationBus = new RedisRevocationBus(
       redisPublisher,
       () => createRedisClient(redisUrl), // Subscriber needs its own connection
+      redisNamespace,
     );
     cacheProbe = async () => {
       try {
@@ -228,6 +232,15 @@ export async function createPersistentContext(config: SintConfig): Promise<Serve
   const revocationStore = new RevocationStore();
   const restoredLedger = await restorePersistedLedger(ledgerStore);
   const ledger = restoredLedger.ok ? restoredLedger.value : new LedgerWriter();
+  const appendEvent = createPersistedLedgerEmitter(ledger, ledgerStore,
+    restoredLedger.ok ? undefined : restoredLedger.error);
+  // Pub/sub only reaches live subscribers. Restore durable revocations before
+  // serving any request, including a lookup satisfied by a warm Redis cache.
+  for (const event of ledger.getAll()) {
+    if (event.eventType === "agent.capability.revoked" && event.tokenId) {
+      revocationStore.revoke(event.tokenId, String(event.payload["reason"]), String(event.payload["revokedBy"]));
+    }
+  }
   const approvalQueue = new ApprovalQueue();
 
   const gateway = new PolicyGateway({
@@ -254,9 +267,7 @@ export async function createPersistentContext(config: SintConfig): Promise<Serve
       }),
     } : {}),
     csmlEscalation: createDefaultCsmlEscalator(ledger),
-    emitLedgerEvent: restoredLedger.ok
-      ? createPersistedLedgerEmitter(ledger, ledgerStore)
-      : () => err(restoredLedger.error),
+    emitLedgerEvent: appendEvent,
   });
 
   // Wire revocation bus: when any node revokes a token, all nodes update their local store
@@ -272,6 +283,7 @@ export async function createPersistentContext(config: SintConfig): Promise<Serve
     revocationStore,
     ledger,
     ledgerStore,
+    appendEvent,
     gateway,
     approvalQueue,
     cache,
@@ -284,10 +296,11 @@ export async function createPersistentContext(config: SintConfig): Promise<Serve
     backend: { store: config.store, cache: config.cache },
     readinessProbe: async () => {
       const [storeCheck, cacheCheck] = await Promise.all([storeProbe(), cacheProbe()]);
+      const failure = appendEvent.failure();
       return {
-        ok: restoredLedger.ok && storeCheck.ok && cacheCheck.ok,
+        ok: !failure && storeCheck.ok && cacheCheck.ok,
         checks: {
-          store: restoredLedger.ok ? storeCheck : { ok: false, detail: restoredLedger.error },
+          store: failure ? { ok: false, detail: failure } : storeCheck,
           cache: cacheCheck,
         },
       };

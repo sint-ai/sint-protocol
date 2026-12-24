@@ -192,7 +192,7 @@ export function approvalRoutes(ctx: ServerContext): Hono {
     }
 
     if (ctx.requireSignedApprovals) {
-      ctx.ledger.append({
+      const voted = await ctx.appendEvent({
         eventType: "approval.vote.recorded",
         agentId: existing.request.agentId,
         tokenId: existing.request.tokenId,
@@ -202,6 +202,7 @@ export function approvalRoutes(ctx: ServerContext): Hono {
           reason: body.reason ?? null,
         },
       });
+      if (!voted.ok) return c.json({ error: "AUDIT_UNAVAILABLE" }, 503);
     }
 
     const resolution = ctx.approvalQueue.resolve(requestId, {
@@ -219,7 +220,7 @@ export function approvalRoutes(ctx: ServerContext): Hono {
       }, 202);
     }
 
-    ctx.ledger.append({
+    const resolved = await ctx.appendEvent({
       eventType: resolution.status === "approved" ? "approval.granted" : "approval.denied",
       agentId: "system",
       payload: {
@@ -227,6 +228,7 @@ export function approvalRoutes(ctx: ServerContext): Hono {
         resolution,
       },
     });
+    if (!resolved.ok) return c.json({ error: "AUDIT_UNAVAILABLE" }, 503);
 
     return c.json({ requestId, resolution });
   });

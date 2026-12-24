@@ -25,7 +25,7 @@ export function tokenRoutes(ctx: ServerContext): Hono {
 
     await ctx.tokenStore.store(result.value);
 
-    ctx.ledger.append({
+    const granted = await ctx.appendEvent({
       eventType: "agent.capability.granted",
       agentId: request.subject,
       tokenId: result.value.tokenId,
@@ -34,6 +34,7 @@ export function tokenRoutes(ctx: ServerContext): Hono {
         actions: request.actions,
       },
     });
+    if (!granted.ok) return c.json({ error: "AUDIT_UNAVAILABLE" }, 503);
 
     return c.json(result.value, 201);
   });
@@ -55,7 +56,7 @@ export function tokenRoutes(ctx: ServerContext): Hono {
 
     await ctx.tokenStore.store(result.value);
 
-    ctx.ledger.append({
+    const granted = await ctx.appendEvent({
       eventType: "agent.capability.granted",
       agentId: request.subject,
       tokenId: result.value.tokenId,
@@ -65,6 +66,7 @@ export function tokenRoutes(ctx: ServerContext): Hono {
         delegatedFrom: parentTokenId,
       },
     });
+    if (!granted.ok) return c.json({ error: "AUDIT_UNAVAILABLE" }, 503);
 
     return c.json(result.value, 201);
   });
@@ -73,7 +75,8 @@ export function tokenRoutes(ctx: ServerContext): Hono {
   app.post("/v1/tokens/revoke", async (c) => {
     const { tokenId, reason, revokedBy } = await c.req.json();
 
-    if (!tokenId || !reason || !revokedBy) {
+    if (typeof tokenId !== "string" || !tokenId || typeof reason !== "string" || !reason
+      || typeof revokedBy !== "string" || !revokedBy) {
       return c.json(
         { error: "tokenId, reason, and revokedBy are required" },
         400,
@@ -83,20 +86,26 @@ export function tokenRoutes(ctx: ServerContext): Hono {
     // Revoke locally
     ctx.revocationStore.revoke(tokenId, reason, revokedBy);
 
-    // Broadcast to all nodes via revocation bus (Redis pub/sub in production)
-    await ctx.revocationBus.publish(tokenId, reason, revokedBy);
-
-    // Invalidate cache entry
-    await ctx.cache.delete(`token:${tokenId}`);
+    // Start propagation immediately. A cache or bus outage must not skip
+    // the durable record needed by a replacement gateway process.
+    const propagation = Promise.allSettled([
+      ctx.revocationBus.publish(tokenId, reason, revokedBy),
+      ctx.cache.delete(`token:${tokenId}`),
+    ]);
 
     const token = await ctx.tokenStore.get(tokenId);
-    ctx.ledger.append({
+    const revoked = await ctx.appendEvent({
       eventType: "agent.capability.revoked",
       agentId: token?.subject ?? "unknown",
       tokenId,
       payload: { reason, revokedBy },
     });
+    const results = await propagation;
+    if (!revoked.ok) return c.json({ error: "AUDIT_UNAVAILABLE" }, 503);
 
+    if (results.some(result => result.status === "rejected")) {
+      return c.json({ error: "REVOCATION_PROPAGATION_UNAVAILABLE" }, 503);
+    }
     return c.json({ status: "revoked", tokenId });
   });
 

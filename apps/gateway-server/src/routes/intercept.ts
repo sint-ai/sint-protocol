@@ -28,12 +28,13 @@ export function interceptRoutes(ctx: ServerContext): Hono {
 
     const result = await ctx.gateway.preflightSimulation(parsed.data as SintRequest);
     if (!result.ok) {
-      ctx.ledger.append({
+      const rejected = await ctx.appendEvent({
         eventType: "simulation.preflight.rejected",
         agentId: parsed.data.agentId,
         tokenId: parsed.data.tokenId,
         payload: { code: result.error.code, reason: result.error.reason },
       });
+      if (!rejected.ok) return c.json({ error: "AUDIT_UNAVAILABLE" }, 503);
       const status = result.error.code === "TOKEN_NOT_FOUND"
         ? 404
         : result.error.code === "TOKEN_SUBJECT_MISMATCH"
@@ -46,7 +47,7 @@ export function interceptRoutes(ctx: ServerContext): Hono {
       return c.json({ error: result.error.code, reason: result.error.reason }, status);
     }
 
-    ctx.ledger.append({
+    const created = await ctx.appendEvent({
       eventType: "simulation.preflight.created",
       agentId: parsed.data.agentId,
       tokenId: parsed.data.tokenId,
@@ -57,6 +58,7 @@ export function interceptRoutes(ctx: ServerContext): Hono {
         authorizesExecution: false,
       },
     });
+    if (!created.ok) return c.json({ error: "AUDIT_UNAVAILABLE" }, 503);
     return c.json(result.value);
   });
 
@@ -74,7 +76,7 @@ export function interceptRoutes(ctx: ServerContext): Hono {
 
     const decision = await ctx.gateway.intercept(parsed.data as SintRequest);
 
-    ctx.ledger.append({
+    const received = await ctx.appendEvent({
       eventType: "request.received",
       agentId: parsed.data.agentId,
       tokenId: parsed.data.tokenId,
@@ -85,6 +87,7 @@ export function interceptRoutes(ctx: ServerContext): Hono {
         executionContext: parsed.data.executionContext,
       },
     });
+    if (!received.ok) return c.json({ error: "AUDIT_UNAVAILABLE" }, 503);
 
     // Emit real-time risk score to SSE subscribers
     const csml = (decision as any).csml ?? null;
@@ -97,12 +100,13 @@ export function interceptRoutes(ctx: ServerContext): Hono {
       csml,
       timestamp: new Date().toISOString(),
     };
-    ctx.ledger.append({
+    const scored = await ctx.appendEvent({
       eventType: "risk.score.computed",
       agentId: parsed.data.agentId,
       tokenId: parsed.data.tokenId,
       payload: riskUpdate,
     });
+    if (!scored.ok) return c.json({ error: "AUDIT_UNAVAILABLE" }, 503);
     globalRiskBus.emit(riskUpdate);
 
     const now = new Date().toISOString();
@@ -170,7 +174,7 @@ export function interceptRoutes(ctx: ServerContext): Hono {
 
       const decision = await ctx.gateway.intercept(parsed.data as SintRequest);
 
-      ctx.ledger.append({
+      const received = await ctx.appendEvent({
         eventType: "request.received",
         agentId: parsed.data.agentId,
         tokenId: parsed.data.tokenId,
@@ -181,6 +185,7 @@ export function interceptRoutes(ctx: ServerContext): Hono {
           executionContext: parsed.data.executionContext,
         },
       });
+      if (!received.ok) return { status: 503, error: "AUDIT_UNAVAILABLE" };
 
       const batchNow = new Date().toISOString();
 

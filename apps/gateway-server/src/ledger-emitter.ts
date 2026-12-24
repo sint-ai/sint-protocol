@@ -1,5 +1,5 @@
 /** Acknowledge primary persistence before authorization; latch on uncertain delivery. */
-import { ok, err, type SintEventType, type Result } from "@pshkv/core";
+import { ok, err, type SintEventType, type SintLedgerEvent, type Result } from "@pshkv/core";
 import { LedgerWriter } from "@pshkv/gate-evidence-ledger";
 import type { LedgerStore } from "@pshkv/persistence";
 import type { LedgerEmitter } from "@pshkv/gate-policy-gateway";
@@ -12,21 +12,24 @@ export async function restorePersistedLedger(store: LedgerStore): Promise<Result
   }).catch(() => err("LEDGER_RESTORE_UNAVAILABLE"));
 }
 
-export function createPersistedLedgerEmitter(ledger: LedgerWriter, store: LedgerStore): LedgerEmitter {
-  let unavailable = false;
+export function createPersistedLedgerEmitter(ledger: LedgerWriter, store: LedgerStore, restoreError?: string) {
+  let failure = restoreError;
   let serial: Promise<unknown> = Promise.resolve();
-  return event => {
-    const append = async (): Promise<Result<void, string>> => {
+  const emit = (event: Parameters<LedgerEmitter>[0]) => {
+    const append = async (): Promise<Result<SintLedgerEvent, string>> => {
       // A rejected/uncertain append must not create a silently gapped chain on
       // recovery. An operator must reconcile persistence and rebuild the context.
-      if (unavailable) return err("LEDGER_PERSISTENCE_UNAVAILABLE");
+      if (failure) return err(failure);
       const written = ledger.append({
         eventType: event.eventType as SintEventType,
         agentId: event.agentId, tokenId: event.tokenId, payload: event.payload,
       });
       return Promise.resolve().then(() => store.append(written)).then(
-        () => ok(undefined),
-        () => { unavailable = true; return err("LEDGER_PERSISTENCE_UNAVAILABLE"); },
+        () => ok(written),
+        () => {
+          failure = "LEDGER_PERSISTENCE_UNAVAILABLE";
+          return err(failure);
+        },
       );
     };
     // Concurrent requests cannot acknowledge a later sequence before an earlier
@@ -35,4 +38,5 @@ export function createPersistedLedgerEmitter(ledger: LedgerWriter, store: Ledger
     serial = result;
     return result;
   };
+  return Object.assign(emit, { failure: () => failure });
 }

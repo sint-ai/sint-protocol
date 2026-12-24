@@ -1,9 +1,8 @@
 /**
  * SINT Gateway Server — Ledger routes.
  *
- * Uses the in-memory LedgerWriter as primary source of truth for
- * the current process. The persistent LedgerStore receives events
- * asynchronously for durability across restarts.
+ * Read the verified local chain and check the durable target before signing
+ * a proof in PostgreSQL mode.
  */
 
 import { Hono } from "hono";
@@ -115,7 +114,7 @@ export function ledgerRoutes(ctx: ServerContext): Hono {
    *
    * Returns the NIST-style chain-of-custody proof for a specific event.
    */
-  app.get("/v1/ledger/:eventId/proof", (c) => {
+  app.get("/v1/ledger/:eventId/proof", async (c) => {
     const eventId = c.req.param("eventId");
 
     const allEvents = [...ctx.ledger.getAll()];
@@ -129,6 +128,11 @@ export function ledgerRoutes(ctx: ServerContext): Hono {
     }
     const eventIndex = allEvents.findIndex(event => event.eventId === eventId);
     const target = allEvents[eventIndex]!;
+    // The writer can be one event ahead of the store while an append settles.
+    if (ctx.backend.store === "postgres") {
+      const persisted = await ctx.ledgerStore.getById(eventId).catch(() => undefined);
+      if (persisted?.hash !== target.hash) return c.json({ error: "AUDIT_UNAVAILABLE" }, 503);
+    }
     const signedReceipt = generateProofReceipt(target, allEvents.slice(0, eventIndex + 1),
       ctx.ledgerSigner.publicKey, ctx.ledgerSigner.sign);
     return c.json({ ...proof, signedReceipt });
