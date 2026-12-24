@@ -87,3 +87,42 @@ const interceptor = new ROS2Interceptor({
 | `CASUALTY_PICKUP_ZONE` | 8 m × 8 m square, origin at centre |
 | `STAGING_AREA_50M` | 50 m × 50 m square, origin at centre |
 | `HAZARD_NO_GO_ZONE` | 10 m × 10 m exclusion square, origin at centre |
+
+## Multi-robot coordination fixtures
+
+`packages/conformance-tests` ships a deterministic P2 pack for warehouse AMR
+and evacuation-corridor fleets:
+
+- fixture: [`packages/conformance-tests/fixtures/physical-ai/spatial-multi-robot-coordination.v1.json`](../../packages/conformance-tests/fixtures/physical-ai/spatial-multi-robot-coordination.v1.json)
+- runner: [`packages/conformance-tests/src/spatial-multi-robot-coordination-conformance.test.ts`](../../packages/conformance-tests/src/spatial-multi-robot-coordination-conformance.test.ts)
+
+The runner parses ROS 2 odometry with `extractSpatialContextFromRos2Message`,
+resolves corridor and hazard polygons with `resolveCorridorGeometry` /
+`parseGeoJsonCorridor`, and evaluates exclusive occupancy with
+`evaluateCorridorOccupancy`. Allowed T2 `/cmd_vel` requests go through
+`PolicyGateway.intercept()` and escalate. Coordination denials fail closed and
+safe-stop the claimant.
+
+Covered scenarios:
+
+| Scenario | Expected result |
+|---|---|
+| Disjoint evacuation corridors | Both robots allowed; no occupancy conflict |
+| Overlapping evacuation and staging claims | Conflict detected; second / lower-priority claimant denied |
+| Either robot enters `HAZARD_NO_GO_ZONE` | Denied and safe-stopped |
+| Missing, invalid, stale, or low-confidence localization | Failing robot denied; peer remains held outside the unverified corridor |
+| Corridor handoff / release | Second robot stays denied until the first robot clears **and** releases the corridor |
+
+Run the pack:
+
+```bash
+pnpm --filter @pshkv/core build
+pnpm --filter @pshkv/bridge-ros2 build
+pnpm --filter @pshkv/conformance-tests test:spatial-multi-robot
+```
+
+The same cases also run with the rest of the conformance suite:
+
+```bash
+pnpm --filter @pshkv/conformance-tests test
+```

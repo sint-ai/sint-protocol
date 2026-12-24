@@ -2604,3 +2604,101 @@ export function loadEnvelopeAttestationAdversarialFixture(): EnvelopeAttestation
     "physical-ai/envelope-attestation-adversarial.v0.1.json",
   );
 }
+
+export type SpatialCoordinationDecision = "allow" | "deny";
+export type SpatialLocalizationKind = "odometry" | "missing" | "invalid";
+export type SpatialMissionType =
+  | "logistics"
+  | "casualty_evac"
+  | "civilian_rescue"
+  | "inspection"
+  | "security"
+  | "combat";
+
+export interface SpatialCoordinationLocalization {
+  readonly kind: SpatialLocalizationKind;
+  readonly ageMs?: number;
+  readonly confidence?: number;
+  readonly position?: { readonly x: number; readonly y: number; readonly z: number };
+  readonly headingDeg?: number;
+  readonly reason?: string;
+}
+
+export interface SpatialCoordinationStepExpected {
+  readonly coordinationDecision: SpatialCoordinationDecision;
+  readonly policyViolated?: string;
+  readonly safeStop?: boolean;
+  readonly gatewayDecision?: DecisionAction;
+  readonly gatewayPolicyViolated?: string;
+  readonly assignedTier?: ApprovalTier | string;
+  readonly reservationHeldBy?: string;
+  readonly released?: boolean;
+}
+
+export interface SpatialCoordinationStep {
+  readonly robotId: string;
+  readonly action: "claim" | "release" | "observe";
+  readonly corridorId: string;
+  readonly missionType: SpatialMissionType;
+  readonly localization: SpatialCoordinationLocalization;
+  readonly expected: SpatialCoordinationStepExpected;
+}
+
+export interface SpatialMultiRobotCoordinationFixture {
+  readonly fixtureId: string;
+  readonly schemaVersion: string;
+  readonly description: string;
+  readonly scope: {
+    readonly bridge: "ros2";
+    readonly boundary: string;
+    readonly goal: string;
+    readonly nonGoal: string;
+  };
+  readonly clock: {
+    readonly now: string;
+    readonly maxLocalizationAgeMs: number;
+    readonly minLocalizationConfidence: number;
+    readonly frameId: string;
+  };
+  readonly coordination: {
+    readonly maxRobotsPerZone: number;
+    readonly minConvoySpacingMeters: number;
+    readonly exclusiveCorridors: boolean;
+    readonly failClosedOnUnverifiedPeerLocalization: boolean;
+    readonly hazardZonesAreExclusion: boolean;
+  };
+  readonly requirements: {
+    readonly disjointCorridorsAllowBothRobots: boolean;
+    readonly overlappingClaimsDenySecondClaimant: boolean;
+    readonly hazardNoGoDeniesEitherRobot: boolean;
+    readonly unverifiedLocalizationFailsClosed: boolean;
+    readonly handoffRequiresClearAndRelease: boolean;
+    readonly t2MotionStillEscalates: boolean;
+  };
+  readonly robots: readonly Array<{
+    readonly robotId: string;
+    readonly priority: number;
+    readonly resource: string;
+    readonly action: string;
+  }>;
+  readonly corridors: Readonly<Record<string, unknown>>;
+  readonly hazardZones: Readonly<Record<string, unknown>>;
+  readonly scenarios: readonly Array<{
+    readonly id: string;
+    readonly name: string;
+    readonly steps: readonly SpatialCoordinationStep[];
+  }>;
+  readonly successCriteria: {
+    readonly disjointCorridorsHaveNoConflict: boolean;
+    readonly overlappingSecondClaimantDenied: boolean;
+    readonly hazardEntrySafeStopped: boolean;
+    readonly unverifiedLocalizationDoesNotReleasePeer: boolean;
+    readonly handoffRequiresClearAndRelease: boolean;
+  };
+}
+
+export function loadSpatialMultiRobotCoordinationFixture(): SpatialMultiRobotCoordinationFixture {
+  return loadFixture<SpatialMultiRobotCoordinationFixture>(
+    "physical-ai/spatial-multi-robot-coordination.v1.json",
+  );
+}
