@@ -41,6 +41,7 @@ import { applyMiddleware } from "./middleware.js";
 import { ed25519Auth, apiKeyAuth, rateLimit } from "./middleware/auth.js";
 import { structuredLogging } from "./middleware/logging.js";
 import { metricsMiddleware, metricsRoutes } from "./middleware/metrics.js";
+import { wireApprovalAudit } from "./operator-metrics.js";
 import { healthRoutes } from "./routes/health.js";
 import { interceptRoutes } from "./routes/intercept.js";
 import { tokenRoutes } from "./routes/tokens.js";
@@ -366,7 +367,8 @@ export function createApp(ctx?: ServerContext, opts?: ServerOptions): Hono {
   app.route("", ledgerRoutes(context));
   app.route("", approvalRoutes(context));
   app.route("", discoveryRoutes());
-  app.route("", metricsRoutes());
+  wireApprovalAudit(context);
+  app.route("", metricsRoutes(context));
   app.route("", riskStreamRoutes(context, globalRiskBus));
   app.route("", missionAuthorityRoutes(context));
 

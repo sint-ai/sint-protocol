@@ -8,6 +8,7 @@ import { sintRequestSchema, ApprovalTier } from "@pshkv/core";
 import type { ServerContext } from "../server.js";
 import { globalRiskBus, computeRiskScore } from "./risk-stream.js";
 import { globalApprovalBus } from "../ws/ws-approval-stream.js";
+import { recordDecisionMetrics } from "../middleware/metrics.js";
 
 /** Tiers that require real-time streaming events. */
 const STREAMABLE_TIERS: ReadonlySet<string> = new Set([
@@ -75,6 +76,7 @@ export function interceptRoutes(ctx: ServerContext): Hono {
     }
 
     const decision = await ctx.gateway.intercept(parsed.data as SintRequest);
+    recordDecisionMetrics(decision);
 
     const received = await ctx.appendEvent({
       eventType: "request.received",
@@ -173,6 +175,7 @@ export function interceptRoutes(ctx: ServerContext): Hono {
       }
 
       const decision = await ctx.gateway.intercept(parsed.data as SintRequest);
+      recordDecisionMetrics(decision);
 
       const received = await ctx.appendEvent({
         eventType: "request.received",

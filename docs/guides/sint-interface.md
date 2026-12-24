@@ -44,6 +44,9 @@ Example commands:
 - Tier badge: highest active tier in the last 60 seconds
 - Circuit Breaker: ○ CLOSED (normal) / ● OPEN (blocked) / ◑ HALF_OPEN (recovering)
 - Live clock
+- Operator metrics strip: allow/deny/escalate counts, verify failures, safe
+  stops, lineage verified/denied, approval p50 latency, and intervention rate
+  from `GET /v1/operator/metrics`
 
 ### Approvals Panel (left)
 Pending T2 (async review) and T3 (synchronous sign-off) requests awaiting your decision.

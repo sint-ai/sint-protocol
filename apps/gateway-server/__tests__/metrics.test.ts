@@ -28,6 +28,8 @@ describe("Metrics", () => {
     expect(body).toContain("# TYPE sint_requests_total counter");
     expect(body).toContain("sint_approval_queue_size");
     expect(body).toContain("sint_token_operations_total");
+    expect(body).toContain("sint_policy_decisions_total");
+    expect(body).toContain("sint_operator_policy_decisions");
   });
 
   it("metrics track request counts", async () => {

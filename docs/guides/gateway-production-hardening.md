@@ -72,6 +72,11 @@ Readiness returns `503` when the configured store or cache probe fails. Health
 checks that only call `/v1/health` prove the process is alive, not that the
 deployment can safely enforce policy.
 
+Operators can inspect decision, safe-stop, lineage, approval-latency, and
+intervention metrics at `GET /v1/operator/metrics`. That route uses the same
+admin API key as ledger and approval endpoints. See
+[operator decision metrics](./operator-metrics.md).
+
 ## Release Checklist
 
 ### Required service integration gate

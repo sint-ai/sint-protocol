@@ -26,7 +26,7 @@ space, and deploys a policy that relies only on the robot's own sensors. See
 | OpenPI remote inference bridge | Implemented | A remote policy is authenticated, fresh, replay-protected, simulation-bound, and governed before execution. |
 | Demonstration dataset provenance | Implemented as a standalone validation package | Manifests preserve consent, calibration, synchronization, stream, task, and retargeting evidence without retaining biometric payloads. |
 | Dataset-to-checkpoint lineage and promotion approval | Implemented as a standalone validation package; gateway binding pending | A promotion request now requires eligible manifests, a lineage digest, simulation evidence, rollback, and approver identity. |
-| Pilot operator metrics | Partial | The approval/audit surfaces exist; dexterous-task data quality and intervention metrics do not. |
+| Pilot operator metrics | Partial | Approval/audit surfaces exist, and gateway operator metrics now report intervention rate, safe stops, lineage decisions, and approval latency. Dexterous-task data-quality views remain open. |
 
 ## Roadmap
 

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { StatusBar } from "./StatusBar.js";
+import { OperatorMetricsStrip } from "./OperatorMetricsStrip.js";
 import { VoiceBar } from "./VoiceBar.js";
 import { ApprovalConductor } from "./ApprovalConductor.js";
 import { useApprovals } from "../hooks/useApprovals.js";
@@ -47,6 +48,7 @@ export function HudLayout({ gatewayUrl }: HudLayoutProps) {
         circuitBreakerState="CLOSED"
         connectionStatus="connected"
       />
+      <OperatorMetricsStrip gatewayUrl={gatewayUrl} />
       {/* Transparent pass-through area — Console runs behind */}
       <div style={{ flex: 1 }} />
       <ApprovalConductor
