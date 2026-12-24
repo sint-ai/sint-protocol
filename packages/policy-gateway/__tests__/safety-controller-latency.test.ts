@@ -27,7 +27,9 @@ const IN_PROCESS_DELAY_MS = 12;
 const CI_PLUGIN_TIMEOUT_MS = 25;
 
 function futureISO(hours = 1): string {
-  return new Date(CLOCK_START_MS + hours * 3_600_000)
+  // issueCapabilityToken() and intercept-time expiry checks use wall-clock time.
+  // Keep the frozen ManualSafetyControllerClock for PolicyGateway determinism.
+  return new Date(Math.max(Date.now(), CLOCK_START_MS) + hours * 3_600_000)
     .toISOString()
     .replace(/\.(\d{3})Z$/, ".$1000Z");
 }
