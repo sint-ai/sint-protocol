@@ -1,0 +1,111 @@
+{
+  "fixtureId": "spatial-map-adapters-v1",
+  "schemaVersion": "1.0.0",
+  "description": "Open-RMF lanes, Nav2 routes, and MAVLink fences adapted into PolicyGateway corridor catalogs.",
+  "scope": {
+    "boundary": "protocol map to spatial corridor intercept",
+    "goal": "Prove that protocol maps become fail-closed corridor geometry without moving authorization out of PolicyGateway.intercept().",
+    "nonGoal": "This fixture does not run live Open-RMF, Nav2, PX4, or fleet hardware."
+  },
+  "clock": {
+    "maxLocalizationAgeMs": 5000,
+    "minLocalizationConfidence": 0.9,
+    "frameId": "map"
+  },
+  "maps": {
+    "openRmfLane": {
+      "corridorId": "rmf-lane-a",
+      "document": {
+        "type": "open-rmf-lane",
+        "laneId": "rmf-lane-a",
+        "widthMeters": 2.4,
+        "waypoints": [[0, 0], [20, 0]]
+      },
+      "inside": { "x": 10, "y": 0, "z": 0 },
+      "outside": { "x": 10, "y": 3, "z": 0 }
+    },
+    "nav2Route": {
+      "corridorId": "nav2-dock-approach",
+      "document": {
+        "type": "nav2-route",
+        "routeId": "nav2-dock-approach",
+        "widthMeters": 1.5,
+        "path": {
+          "header": { "frame_id": "map" },
+          "poses": [
+            {
+              "pose": {
+                "position": { "x": 0, "y": 10, "z": 0 },
+                "orientation": { "x": 0, "y": 0, "z": 0, "w": 1 }
+              }
+            },
+            {
+              "pose": {
+                "position": { "x": 12, "y": 10, "z": 0 },
+                "orientation": { "x": 0, "y": 0, "z": 0, "w": 1 }
+              }
+            }
+          ]
+        }
+      },
+      "inside": { "x": 6, "y": 10, "z": 0 },
+      "outside": { "x": 6, "y": 12, "z": 0 }
+    },
+    "mavlinkFence": {
+      "corridorId": "mav-site-alpha",
+      "document": {
+        "type": "mavlink-fence",
+        "fenceId": "mav-site-alpha",
+        "frameId": "map",
+        "items": [
+          { "command": 5000, "x": 2, "y": 22 },
+          { "command": 5001, "param1": 4, "x": 0, "y": 20 },
+          { "command": 5001, "param1": 4, "x": 16, "y": 20 },
+          { "command": 5001, "param1": 4, "x": 16, "y": 32 },
+          { "command": 5001, "param1": 4, "x": 0, "y": 32 },
+          { "command": 5004, "param1": 1.5, "x": 8, "y": 26 }
+        ]
+      },
+      "inside": { "x": 4, "y": 24, "z": 0 },
+      "outside": { "x": 4, "y": 18, "z": 0 },
+      "exclusion": { "x": 8, "y": 26, "z": 0 }
+    }
+  },
+  "malformed": {
+    "openRmfMissingWidth": {
+      "type": "open-rmf-lane",
+      "laneId": "rmf-lane-a",
+      "waypoints": [[0, 0], [20, 0]]
+    },
+    "nav2ShortPath": {
+      "type": "nav2-route",
+      "routeId": "nav2-dock-approach",
+      "widthMeters": 1.5,
+      "path": {
+        "poses": [
+          {
+            "pose": {
+              "position": { "x": 0, "y": 10, "z": 0 },
+              "orientation": { "x": 0, "y": 0, "z": 0, "w": 1 }
+            }
+          }
+        ]
+      }
+    },
+    "mavlinkExclusionOnly": {
+      "type": "mavlink-fence",
+      "fenceId": "mav-site-alpha",
+      "frameId": "map",
+      "items": [
+        { "command": 5004, "param1": 1.5, "x": 8, "y": 26 }
+      ]
+    }
+  },
+  "successCriteria": {
+    "adaptedInsidePoseEscalatesT2": true,
+    "adaptedOutsidePoseDenied": true,
+    "mavlinkExclusionDenied": true,
+    "malformedMapsFailClosed": true,
+    "missingLocalizationDenied": true
+  }
+}

@@ -23,6 +23,10 @@ export {
   resolveCorridorGeometry,
   isPointInCorridorPolygon,
   evaluateCorridorOccupancy,
+  corridorPolygonFromCenterline,
+  circlePolygonFromRadius,
+  nominalHeadingFromCenterline,
+  resolvedCorridorToGeoJsonFeature,
 } from "./spatial-corridor.js";
 export type {
   CorridorPoint,
@@ -32,4 +36,5 @@ export type {
   CorridorOccupancyQuery,
   CorridorSpacingViolation,
   CorridorOccupancyReport,
+  GeoJsonCorridorFeature,
 } from "./spatial-corridor.js";

@@ -50,6 +50,13 @@ export const MAV_CMD = {
   // Mission commands — COMMIT
   MAV_CMD_MISSION_START: 300,         // COMMIT — begin mission execution
 
+  // Geofence mission items — geometry only; authorization stays in PolicyGateway
+  MAV_CMD_NAV_FENCE_RETURN_POINT: 5000,
+  MAV_CMD_NAV_FENCE_POLYGON_VERTEX_INCLUSION: 5001,
+  MAV_CMD_NAV_FENCE_POLYGON_VERTEX_EXCLUSION: 5002,
+  MAV_CMD_NAV_FENCE_CIRCLE_INCLUSION: 5003,
+  MAV_CMD_NAV_FENCE_CIRCLE_EXCLUSION: 5004,
+
   // Camera/payload
   MAV_CMD_IMAGE_START_CAPTURE: 2000,  // OBSERVE
   MAV_CMD_IMAGE_STOP_CAPTURE: 2001,   // OBSERVE

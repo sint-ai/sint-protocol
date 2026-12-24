@@ -2702,3 +2702,50 @@ export function loadSpatialMultiRobotCoordinationFixture(): SpatialMultiRobotCoo
     "physical-ai/spatial-multi-robot-coordination.v1.json",
   );
 }
+
+export interface SpatialMapAdapterCase {
+  readonly corridorId: string;
+  readonly document: unknown;
+  readonly inside: { readonly x: number; readonly y: number; readonly z: number };
+  readonly outside: { readonly x: number; readonly y: number; readonly z: number };
+  readonly exclusion?: { readonly x: number; readonly y: number; readonly z: number };
+}
+
+export interface SpatialMapAdaptersFixture {
+  readonly fixtureId: string;
+  readonly schemaVersion: string;
+  readonly description: string;
+  readonly scope: {
+    readonly boundary: string;
+    readonly goal: string;
+    readonly nonGoal: string;
+  };
+  readonly clock: {
+    readonly maxLocalizationAgeMs: number;
+    readonly minLocalizationConfidence: number;
+    readonly frameId: string;
+  };
+  readonly maps: {
+    readonly openRmfLane: SpatialMapAdapterCase;
+    readonly nav2Route: SpatialMapAdapterCase;
+    readonly mavlinkFence: SpatialMapAdapterCase;
+  };
+  readonly malformed: {
+    readonly openRmfMissingWidth: unknown;
+    readonly nav2ShortPath: unknown;
+    readonly mavlinkExclusionOnly: unknown;
+  };
+  readonly successCriteria: {
+    readonly adaptedInsidePoseEscalatesT2: boolean;
+    readonly adaptedOutsidePoseDenied: boolean;
+    readonly mavlinkExclusionDenied: boolean;
+    readonly malformedMapsFailClosed: boolean;
+    readonly missingLocalizationDenied: boolean;
+  };
+}
+
+export function loadSpatialMapAdaptersFixture(): SpatialMapAdaptersFixture {
+  return loadFixture<SpatialMapAdaptersFixture>(
+    "physical-ai/spatial-map-adapters.v1.json",
+  );
+}
