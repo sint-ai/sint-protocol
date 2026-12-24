@@ -23,6 +23,7 @@ describe("Configuration", () => {
     delete process.env.SINT_WS_ALLOW_QUERY_API_KEY;
     delete process.env.SINT_TRUSTED_ISSUERS;
     delete process.env.SINT_LEDGER_SIGNING_KEY;
+    delete process.env.SINT_LEDGER_HASH_ALGORITHM;
     delete process.env.SINT_APPROVAL_OPERATOR_KEYS;
     delete process.env.SINT_SIMULATION_SIGNERS;
   });
@@ -41,6 +42,17 @@ describe("Configuration", () => {
     expect(config.rateLimitMax).toBe(100);
     expect(config.wsAllowQueryApiKey).toBe(true);
     expect(config.apiKey).toBeUndefined();
+    expect(config.ledgerHashAlgorithm).toBe("sha256");
+  });
+
+  it("accepts a stronger ledger hash algorithm", () => {
+    process.env.SINT_LEDGER_HASH_ALGORITHM = "sha512";
+    expect(loadConfig().ledgerHashAlgorithm).toBe("sha512");
+  });
+
+  it("fails closed on an unsupported ledger hash algorithm", () => {
+    process.env.SINT_LEDGER_HASH_ALGORITHM = "md5";
+    expect(() => loadConfig()).toThrow('SINT_LEDGER_HASH_ALGORITHM must be "sha256", "sha384", or "sha512"');
   });
 
   it("reads env var overrides", () => {

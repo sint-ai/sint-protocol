@@ -14,7 +14,7 @@ Implemented today:
 - Ed25519 capability-token signatures
 - Ed25519 request signing for gateway authentication
 - Ed25519 proof receipts
-- SHA-256 hash-chained EvidenceLedger entries
+- hash-chained EvidenceLedger entries (default SHA-256; SHA-384 and SHA-512 available)
 - explicit token-level `cryptoProfile` metadata
 - token-level `postQuantumSignatures` metadata for future hybrid/PQ profiles
 - a pluggable token crypto-profile verifier registry
@@ -25,6 +25,8 @@ Implemented today:
 - pluggable ML-DSA-65 signer adapters for hybrid issuance
 - hybrid `Ed25519 + ML-DSA-65` token issuance, delegation, persistence, and
   revocation when those providers are supplied
+- Evidence Ledger `hashAlgorithm` metadata with SHA-256, SHA-384, and SHA-512
+- proof receipts that bind the ledger hash algorithm into the signed payload
 
 The current compatible profile is:
 
@@ -117,6 +119,10 @@ unsupported.
 
 ### Gate 4. Evidence Ledger Hash Agility
 
+Status: implemented with Node's built-in crypto. Default writes remain
+SHA-256. This is hash agility for long-lived evidence, not a claim of
+quantum-resistant signatures or external certification.
+
 Exit criteria:
 
 - ledger events carry `hashAlgorithm`
@@ -124,6 +130,24 @@ Exit criteria:
   profile such as `sha384` or `sha512`
 - proof receipts bind the hash algorithm into the signed payload
 - mixed-profile migration is documented for existing ledgers
+
+Supported algorithms: `sha256` (default), `sha384`, and `sha512`. Hashing
+uses `node:crypto`. No new cryptographic dependency is added.
+
+Mixed-profile migration for existing ledgers:
+
+1. Leave historical events unchanged. Events that omit `hashAlgorithm` verify
+   as legacy SHA-256 with the original hash payload.
+2. Add the nullable `hash_algorithm` column (`packages/persistence/migrations/009_ledger_hash_algorithm.sql`).
+   Existing rows stay `NULL` and continue to restore as legacy SHA-256.
+3. Start a writer with `sha384` or `sha512`, or set
+   `SINT_LEDGER_HASH_ALGORITHM` on the gateway. New events carry
+   `hashAlgorithm` and bind it into the event hash.
+4. Keep the stronger algorithm configured after migration. Restoring a
+   SHA-384/SHA-512 head under a weaker write algorithm fails closed.
+5. Newly generated proof receipts bind `hashAlgorithm` and
+   `hashChainAlgorithms`. Legacy receipts without those fields still verify
+   against the historical signed payload.
 
 ### Gate 5. Gateway Transport Hardening
 

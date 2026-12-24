@@ -84,6 +84,7 @@ describe("PgLedgerWriter", () => {
     expect(sql).toContain("agent_id");
     expect(sql).toContain("prev_hash");
     expect(sql).toContain("hash");
+    expect(sql).toContain("hash_algorithm");
     // Params should include the event's key fields
     expect(params).toContain(event.eventId);
     expect(params).toContain(event.agentId);

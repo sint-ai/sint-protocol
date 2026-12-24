@@ -6,6 +6,10 @@
  * (EU AI Act, IEC 62443) — they prove that a specific
  * event occurred and the hash chain is intact up to that point.
  *
+ * Newly generated receipts bind `hashAlgorithm` into the signed payload.
+ * Legacy receipts without that field still verify against the historical
+ * SHA-256 signing payload.
+ *
  * @module @sint/gate-evidence-ledger/proof-receipt
  */
 
@@ -14,6 +18,7 @@ import type {
   SHA256,
   SintBilateralProofReceipt,
   SintBilateralProofReceiptPair,
+  SintHashAlgorithm,
   SintLedgerEvent,
   SintProofReceipt,
   UUIDv7,
@@ -21,6 +26,66 @@ import type {
 import { canonicalJsonStringify } from "@pshkv/core";
 import { sha256 } from "@noble/hashes/sha2";
 import { bytesToHex } from "@noble/hashes/utils";
+import {
+  isLedgerHashAlgorithm,
+  ledgerHashHexLength,
+  resolveLedgerEventHashAlgorithm,
+} from "./hash.js";
+
+function receiptAlgorithms(
+  chainEvents: readonly SintLedgerEvent[],
+): readonly SintHashAlgorithm[] | undefined {
+  const algorithms: SintHashAlgorithm[] = [];
+  for (const event of chainEvents) {
+    const algorithm = resolveLedgerEventHashAlgorithm(event);
+    if (!algorithm) return undefined;
+    algorithms.push(algorithm);
+  }
+  return algorithms;
+}
+
+function signedReceiptPayload(receipt: SintProofReceipt): Record<string, unknown> {
+  const payload: Record<string, unknown> = {
+    eventId: receipt.eventId,
+    eventHash: receipt.eventHash,
+    hashChain: receipt.hashChain,
+    generatedAt: receipt.generatedAt,
+  };
+  if (receipt.hashAlgorithm !== undefined) {
+    payload["hashAlgorithm"] = receipt.hashAlgorithm;
+  }
+  if (receipt.hashChainAlgorithms !== undefined) {
+    payload["hashChainAlgorithms"] = receipt.hashChainAlgorithms;
+  }
+  return payload;
+}
+
+function receiptAlgorithmsAreConsistent(receipt: SintProofReceipt): boolean {
+  if (receipt.hashAlgorithm !== undefined) {
+    if (!isLedgerHashAlgorithm(receipt.hashAlgorithm)) return false;
+    if (receipt.eventHash.length !== ledgerHashHexLength(receipt.hashAlgorithm)) {
+      return false;
+    }
+  }
+
+  if (receipt.hashChainAlgorithms === undefined) {
+    return receipt.hashAlgorithm === undefined || isLedgerHashAlgorithm(receipt.hashAlgorithm);
+  }
+
+  if (receipt.hashChainAlgorithms.length !== receipt.hashChain.length) return false;
+  for (let i = 0; i < receipt.hashChainAlgorithms.length; i++) {
+    const algorithm = receipt.hashChainAlgorithms[i];
+    const hash = receipt.hashChain[i];
+    if (!isLedgerHashAlgorithm(algorithm) || hash === undefined) return false;
+    if (hash.length !== ledgerHashHexLength(algorithm)) return false;
+  }
+
+  const lastAlgorithm = receipt.hashChainAlgorithms[receipt.hashChainAlgorithms.length - 1];
+  if (receipt.hashAlgorithm !== undefined && lastAlgorithm !== receipt.hashAlgorithm) {
+    return false;
+  }
+  return true;
+}
 
 /**
  * Generate a Proof Receipt for a specific ledger event.
@@ -53,28 +118,34 @@ export function generateProofReceipt(
 ): SintProofReceipt {
   // Build the hash chain from genesis to target
   const hashChain: SHA256[] = chainEvents.map((e) => e.hash);
+  const hashChainAlgorithms = receiptAlgorithms(chainEvents);
+  const hashAlgorithm = resolveLedgerEventHashAlgorithm(targetEvent);
+  if (!hashAlgorithm || !hashChainAlgorithms) {
+    throw new Error("UNSUPPORTED_HASH_ALGORITHM");
+  }
 
   const generatedAt = new Date()
     .toISOString()
     .replace(/\.(\d{3})Z$/, ".$1000Z");
 
-  // Create the receipt data to sign
-  const receiptData = canonicalJsonStringify({
+  const unsigned = {
     eventId: targetEvent.eventId,
     eventHash: targetEvent.hash,
     hashChain,
+    hashAlgorithm,
+    hashChainAlgorithms,
     generatedAt,
-  });
+    signerPublicKey,
+  };
 
-  const signature = signFn(receiptData);
+  const signature = signFn(canonicalJsonStringify(signedReceiptPayload({
+    ...unsigned,
+    signature: "",
+  })));
 
   return {
-    eventId: targetEvent.eventId,
-    eventHash: targetEvent.hash,
-    hashChain,
-    generatedAt,
+    ...unsigned,
     signature,
-    signerPublicKey,
   };
 }
 
@@ -85,6 +156,7 @@ export function generateProofReceipt(
  * Checks that:
  * 1. The event hash matches the last hash in the chain
  * 2. The hash chain is internally consistent
+ * 3. Declared hash algorithms match digest lengths
  *
  * @example
  * ```ts
@@ -100,19 +172,12 @@ export function verifyProofReceipt(
 
   const lastHash = receipt.hashChain[receipt.hashChain.length - 1];
   if (lastHash !== receipt.eventHash) return false;
-
-  // Verify the signature
-  const receiptData = canonicalJsonStringify({
-    eventId: receipt.eventId,
-    eventHash: receipt.eventHash,
-    hashChain: receipt.hashChain,
-    generatedAt: receipt.generatedAt,
-  });
+  if (!receiptAlgorithmsAreConsistent(receipt)) return false;
 
   return verifySignatureFn(
     receipt.signerPublicKey,
     receipt.signature,
-    receiptData,
+    canonicalJsonStringify(signedReceiptPayload(receipt)),
   );
 }
 
@@ -221,6 +286,7 @@ export function verifyBilateralProofReceipt(
   if (receipt.hashChain.length === 0) return false;
   const lastHash = receipt.hashChain[receipt.hashChain.length - 1];
   if (lastHash !== receipt.eventHash) return false;
+  if (!receiptAlgorithmsAreConsistent(receipt)) return false;
 
   const receiptData = canonicalJsonStringify({
     eventId: receipt.eventId,
@@ -234,6 +300,10 @@ export function verifyBilateralProofReceipt(
     counterpartEventId: receipt.counterpartEventId,
     linkageHash: receipt.linkageHash,
     outcome: receipt.outcome,
+    ...(receipt.hashAlgorithm !== undefined ? { hashAlgorithm: receipt.hashAlgorithm } : {}),
+    ...(receipt.hashChainAlgorithms !== undefined
+      ? { hashChainAlgorithms: receipt.hashChainAlgorithms }
+      : {}),
   });
 
   return verifySignatureFn(

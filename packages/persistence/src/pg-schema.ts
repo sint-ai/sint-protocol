@@ -25,8 +25,14 @@ export async function ensurePgSchema(pool: pg.Pool): Promise<void> {
       token_id TEXT,
       payload JSONB NOT NULL DEFAULT '{}'::jsonb,
       previous_hash TEXT NOT NULL,
-      hash TEXT NOT NULL
+      hash TEXT NOT NULL,
+      hash_algorithm TEXT
     );
+  `);
+
+  await pool.query(`
+    ALTER TABLE sint_ledger_events
+      ADD COLUMN IF NOT EXISTS hash_algorithm TEXT;
   `);
 
   await pool.query(`

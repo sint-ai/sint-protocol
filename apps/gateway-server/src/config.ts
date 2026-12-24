@@ -32,6 +32,8 @@ export interface SintConfig {
   trustedIssuers?: readonly string[];
   /** Stable Ed25519 authority key for signed ledger proofs. */
   ledgerSigningKey?: string;
+  /** Hash algorithm for newly appended ledger events. Default: sha256. */
+  ledgerHashAlgorithm?: "sha256" | "sha384" | "sha512";
   /** Ed25519 public keys authorized to sign dashboard approval votes. */
   approvalOperatorKeys?: readonly string[];
   /** Ed25519 public keys trusted to sign simulation receipts. */
@@ -90,6 +92,15 @@ export function loadConfig(): SintConfig {
   if (ledgerSigningKey && !/^[0-9a-fA-F]{64}$/.test(ledgerSigningKey)) {
     throw new Error("SINT_LEDGER_SIGNING_KEY must be a 64-character Ed25519 private key in hex");
   }
+  const ledgerHashAlgorithmRaw = process.env.SINT_LEDGER_HASH_ALGORITHM ?? "sha256";
+  if (
+    ledgerHashAlgorithmRaw !== "sha256" &&
+    ledgerHashAlgorithmRaw !== "sha384" &&
+    ledgerHashAlgorithmRaw !== "sha512"
+  ) {
+    throw new Error('SINT_LEDGER_HASH_ALGORITHM must be "sha256", "sha384", or "sha512"');
+  }
+  const ledgerHashAlgorithm = ledgerHashAlgorithmRaw;
   const approvalOperatorKeys = (process.env.SINT_APPROVAL_OPERATOR_KEYS ?? "")
     .split(",").map(value => value.trim()).filter(Boolean);
   if (approvalOperatorKeys.some(value => !/^[0-9a-fA-F]{64}$/.test(value))) {
@@ -154,6 +165,7 @@ export function loadConfig(): SintConfig {
     wsAllowQueryApiKey,
     trustedIssuers,
     ledgerSigningKey,
+    ledgerHashAlgorithm,
     approvalOperatorKeys,
     simulationSignerKeys,
   };

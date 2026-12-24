@@ -355,15 +355,16 @@ SintRequest
 | `agentId` | Ed25519PublicKey (hex) | Agent identity for the action that generated this event. |
 | `tokenId` | UUIDv7? | Capability token used (absent for lifecycle events with no agent token). |
 | `payload` | Record<string, unknown> | Event-specific structured data. Schema varies per `eventType`. |
-| `previousHash` | SHA256 (hex) | SHA-256 hash of the preceding event's canonical JSON. For event 0: 64 zero hex chars. |
-| `hash` | SHA256 (hex) | SHA-256 hash of this event's canonical JSON (all fields above). |
+| `hashAlgorithm` | `sha256` \| `sha384` \| `sha512`? | Hash algorithm for this event. Absent on legacy SHA-256 events. When present, it is bound into `hash`. |
+| `previousHash` | hex | Hash of the preceding event. For event 0: 64 zero hex chars. Length follows the previous event's algorithm. |
+| `hash` | hex | Hash of this event's canonical JSON (all fields above except `hash`). SHA-256: 64 hex chars; SHA-384: 96; SHA-512: 128. |
 | `rosclaw_audit_ref` | string? | Cross-reference to ROSClaw audit log entry for multi-system traceability. |
 | `rosclaw_failure_mode` | string? | ROSClaw failure mode if applicable: `malformed_params`, `wrong_action_type`, `replan_loop`. |
 | `foundation_model_id` | string? | Foundation model backend identifier for per-model CSML tracking. |
 
 ### 7.2 Hash Chain Construction
 
-Events form a tamper-evident chain via SHA-256. The canonical form used for hashing must be deterministic across implementations: object keys are serialized in lexicographic order, arrays preserve order, and the same payload must yield the same byte sequence independent of insertion order. The canonical form used for hashing:
+Events form a tamper-evident chain. The default algorithm is SHA-256. SHA-384 and SHA-512 are supported for mixed-profile migration. The canonical form used for hashing must be deterministic across implementations: object keys are serialized in lexicographic order, arrays preserve order, and the same payload must yield the same byte sequence independent of insertion order. Legacy events that omit `hashAlgorithm` keep the historical SHA-256 payload. New events include `hashAlgorithm` in the canonical form:
 
 ```json
 {
@@ -374,7 +375,8 @@ Events form a tamper-evident chain via SHA-256. The canonical form used for hash
   "agentId": "<hex>",
   "tokenId": "<uuidv7 or null>",
   "payload": { ... },
-  "previousHash": "<64 hex chars>"
+  "hashAlgorithm": "sha256",
+  "previousHash": "<hex digest of the previous event>"
 }
 ```
 
@@ -401,8 +403,10 @@ For T3 events and regulatory audit, a `SintProofReceipt` is generated:
 | Field | Type | Description |
 |---|---|---|
 | `eventId` | UUIDv7 | The ledger event this receipt attests. |
-| `eventHash` | SHA256 | Hash of the attested event. |
-| `hashChain` | SHA256[] | Chain from event to trust anchor. |
+| `eventHash` | hex | Hash of the attested event. |
+| `hashChain` | hex[] | Chain from event to trust anchor. |
+| `hashAlgorithm` | `sha256` \| `sha384` \| `sha512`? | Algorithm of the attested event. Bound into newly generated receipt signatures. |
+| `hashChainAlgorithms` | array? | Algorithm of each `hashChain` entry. Present on newly generated receipts. |
 | `generatedAt` | ISO8601 | Receipt generation timestamp. |
 | `signature` | Ed25519Signature | Ledger authority's signature over the receipt. |
 | `signerPublicKey` | Ed25519PublicKey | Signing authority's public key. |

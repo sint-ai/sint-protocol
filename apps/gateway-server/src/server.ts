@@ -35,7 +35,7 @@ import {
   RedisCache,
   RedisRevocationBus,
 } from "@pshkv/persistence";
-import { ApprovalTier, type SintCapabilityToken } from "@pshkv/core";
+import { ApprovalTier, type SintCapabilityToken, type SintHashAlgorithm } from "@pshkv/core";
 import { createRedisClient } from "./redis-factory.js";
 import { applyMiddleware } from "./middleware.js";
 import { ed25519Auth, apiKeyAuth, rateLimit } from "./middleware/auth.js";
@@ -97,12 +97,16 @@ function createDefaultCsmlEscalator(ledger: LedgerWriter): CsmlEscalator {
 }
 
 /** Create a default server context with in-memory stores (testing/dev). */
-export function createContext(): ServerContext {
+export function createContext(options?: { readonly ledgerHashAlgorithm?: SintHashAlgorithm }): ServerContext {
   const ledgerKey = generateKeypair();
   const tokenStore = new InMemoryTokenStore();
   const revocationStore = new RevocationStore();
   const ledgerStore = new InMemoryLedgerStore();
-  const ledger = new LedgerWriter();
+  const ledger = new LedgerWriter(
+    options?.ledgerHashAlgorithm !== undefined
+      ? { hashAlgorithm: options.ledgerHashAlgorithm }
+      : undefined,
+  );
   const approvalQueue = new ApprovalQueue();
   const cache = new InMemoryCache();
   const revocationBus = new InMemoryRevocationBus();
@@ -230,8 +234,11 @@ export async function createPersistentContext(config: SintConfig, redisNamespace
   }
 
   const revocationStore = new RevocationStore();
-  const restoredLedger = await restorePersistedLedger(ledgerStore);
-  const ledger = restoredLedger.ok ? restoredLedger.value : new LedgerWriter();
+  const ledgerHashAlgorithm = config.ledgerHashAlgorithm ?? "sha256";
+  const restoredLedger = await restorePersistedLedger(ledgerStore, ledgerHashAlgorithm);
+  const ledger = restoredLedger.ok
+    ? restoredLedger.value
+    : new LedgerWriter({ hashAlgorithm: ledgerHashAlgorithm });
   const appendEvent = createPersistedLedgerEmitter(ledger, ledgerStore,
     restoredLedger.ok ? undefined : restoredLedger.error);
   // Pub/sub only reaches live subscribers. Restore durable revocations before
