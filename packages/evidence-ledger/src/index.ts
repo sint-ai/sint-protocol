@@ -52,3 +52,16 @@ export type {
   PopwValidatorAttestation,
   PopwValidatorMetrics,
 } from "./popw-bundle.js";
+export {
+  buildDeploymentEvidenceBundle,
+  computeDeploymentEvidenceBundleHash,
+  createDeploymentEvidenceRecord,
+  findForbiddenRawIdentityFields,
+  verifyDeploymentEvidenceBundle,
+} from "./deployment-evidence.js";
+export type {
+  DeploymentEvidenceBundle,
+  DeploymentEvidenceBundleInput,
+  DeploymentEvidenceRecord,
+  DeploymentEvidenceVerificationResult,
+} from "./deployment-evidence.js";

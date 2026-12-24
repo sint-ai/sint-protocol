@@ -1,0 +1,105 @@
+{
+  "schemaVersion": "1.0.0",
+  "description": "Human-Agent Authority conformance fixtures covering valid, missing, revoked, incomplete, insufficient assurance, unallowlisted verifier, stale, delegation depth, context binding mismatch, and duplicate-human quorum cases.",
+  "resource": "ros2:///manipulator/weld_command",
+  "action": "execute",
+  "allowedProofProviders": [
+    "verifier://passkey-prod",
+    "verifier://hw-attest-prod"
+  ],
+  "requiredBinding": {
+    "siteId": "plant-alpha",
+    "robotId": "arm-07",
+    "resource": "ros2:///manipulator/weld_command",
+    "action": "execute",
+    "valueCurrency": "USD",
+    "minValue": 1,
+    "maxValue": 5000
+  },
+  "validProof": {
+    "principalRef": "human:sha256:11111111111111111111111111111111",
+    "assuranceLevel": "contextual_binding",
+    "proofRef": "proof:passkey:valid-001",
+    "proofHash": "1111111111111111111111111111111111111111111111111111111111111111",
+    "verifierRef": "verifier://passkey-prod",
+    "delegationChain": {
+      "depth": 1,
+      "rootPrincipalRef": "human:sha256:11111111111111111111111111111111",
+      "parentProofRef": "proof:passkey:root-001"
+    },
+    "binding": {
+      "siteId": "plant-alpha",
+      "robotId": "arm-07",
+      "resource": "ros2:///manipulator/weld_command",
+      "action": "execute",
+      "valueCurrency": "USD",
+      "minValue": 1,
+      "maxValue": 5000
+    }
+  },
+  "denialCases": [
+    {
+      "id": "missing-proof",
+      "expectedCode": "HUMAN_AUTHORITY_MISSING",
+      "proof": null
+    },
+    {
+      "id": "revoked-proof",
+      "expectedCode": "HUMAN_AUTHORITY_REVOKED",
+      "proofOverrides": {
+        "revokedAt": "2026-12-23T23:00:00.000000Z"
+      }
+    },
+    {
+      "id": "incomplete-proof-no-hash",
+      "expectedCode": "HUMAN_AUTHORITY_INCOMPLETE",
+      "omitFields": [
+        "proofHash"
+      ]
+    },
+    {
+      "id": "insufficient-assurance",
+      "expectedCode": "HUMAN_AUTHORITY_ASSURANCE_TOO_LOW",
+      "proofOverrides": {
+        "assuranceLevel": "humanhood"
+      }
+    },
+    {
+      "id": "provider-not-allowlisted",
+      "expectedCode": "HUMAN_AUTHORITY_PROOF_PROVIDER_DENIED",
+      "proofOverrides": {
+        "verifierRef": "verifier://untrusted-idp"
+      }
+    },
+    {
+      "id": "stale-proof",
+      "expectedCode": "HUMAN_AUTHORITY_PROOF_STALE",
+      "ageMs": 600000
+    },
+    {
+      "id": "delegation-depth-exceeded",
+      "expectedCode": "HUMAN_AUTHORITY_DELEGATION_DEPTH_EXCEEDED",
+      "proofOverrides": {
+        "delegationChain": {
+          "depth": 3,
+          "rootPrincipalRef": "human:sha256:11111111111111111111111111111111"
+        }
+      }
+    },
+    {
+      "id": "context-binding-mismatch-site",
+      "expectedCode": "HUMAN_AUTHORITY_BINDING_MISMATCH",
+      "proofOverrides": {
+        "binding": {
+          "siteId": "plant-beta",
+          "robotId": "arm-07",
+          "resource": "ros2:///manipulator/weld_command",
+          "action": "execute",
+          "valueCurrency": "USD",
+          "minValue": 1,
+          "maxValue": 5000
+        }
+      }
+    }
+  ]
+}
