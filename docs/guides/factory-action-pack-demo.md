@@ -259,6 +259,7 @@ That is a stronger industrial story than "we support robots."
 - [Demo conformance test](../../packages/conformance-tests/src/factory-action-demo-conformance.test.ts)
 - [ROS 2 factory action mapper](../../packages/bridge-ros2/src/factory-action-profile.ts)
 - [Industrial adapter profiles](../../packages/bridge-ros2/src/industrial-adapter-profiles.ts)
+- [Factory dexterous-cell demo](./factory-dexterous-cell-demo.md)
 
 ## What This Demo Is
 

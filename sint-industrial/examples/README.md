@@ -1,5 +1,12 @@
 # Industrial Example Cells
 
+- [Pick-place cell](./pick-place-cell/README.md)
+- [Dexterous cell](./dexterous-cell/README.md)
+- [Inspection cell](./inspection-cell/README.md)
+- [Palletizing cell](./palletizing-cell/README.md)
+- [Drone/robot hybrid cell](./drone-robot-hybrid-cell/README.md)
+
+
 Example cells show how SINT packages intent, cell graph, simulation evidence,
 approval, adapter translation, receipt chain, and settlement attribution.
 

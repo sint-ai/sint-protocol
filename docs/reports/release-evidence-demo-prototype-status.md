@@ -49,13 +49,15 @@ receipt. The [gateway restart report](./gateway-http-restart-2026-12-24.md)
 
 ### External validation and pilot
 
-The [delivery roadmap](../roadmaps/unified-delivery-roadmap.md) still calls for
-one simulator-backed factory run with refusal, approval, safe stop and evidence
-export. A linked run from factory plan through the gateway, broker, simulator
-and exported receipts is **TBD (unverified)**. Independent vendor validation,
-a live robot or PLC pilot and certified deployment are **not evidenced** in
-the cited reports. For review, record the exact simulator build, scene and
-adapter revision alongside the decisions and exported receipt chain.
+The [factory dexterous-cell demo](../guides/factory-dexterous-cell-demo.md)
+runs a software-only linked path: demonstration lineage, the in-repo
+deterministic simulator, `PolicyGateway.intercept()`, approval-gated broker
+dispatch, VLA safe-stop, and signed part-trace export. That run uses
+`sint-deterministic` evidence and an in-memory adapter. Gazebo, Isaac Sim,
+vendor simulators, a live robot or PLC pilot, and certified deployment remain
+**TBD (unverified)** or **not evidenced**. For review, record the exact
+simulator build, scene and adapter revision alongside the decisions and
+exported receipt chain.
 
 ## Consumer and health prototypes
 

@@ -130,6 +130,7 @@ The shipped pack includes:
 - [Simulation Receipt Schema](./specs/simulation-receipt.schema.json)
 - [Industrial Policy Pack](./specs/industrial-policy.yaml)
 - [Factory Action Pack Demo](./guides/factory-action-pack-demo.md)
+- [Factory Dexterous-Cell Demo](./guides/factory-dexterous-cell-demo.md)
 - [OpenSSF Best Practices Project Profile](./community/openssf-best-practices-profile.md)
 - [AAIF Release Gate Report 2026-08-01](./reports/aaif-release-gate-2026-08-01.md)
 

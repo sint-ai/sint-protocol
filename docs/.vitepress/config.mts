@@ -52,6 +52,7 @@ export default defineConfig({
           { text: "Industrial Cell Safety Pack", link: "/guides/industrial-cell-safety-pack" },
           { text: "Industrial Humanoid Shipyard Safety", link: "/guides/industrial-humanoid-shipyard-safety-pack" },
           { text: "Factory Action Pack Demo", link: "/guides/factory-action-pack-demo" },
+          { text: "Factory Dexterous-Cell Demo", link: "/guides/factory-dexterous-cell-demo" },
           { text: "Regulated Consent Extensions", link: "/guides/regulated-consent-extensions" },
           { text: "Open-RMF Handoff Policy Receipts", link: "/guides/open-rmf-handoff-policy-receipts" },
           { text: "MoveIt Manipulation Policy Receipts", link: "/guides/moveit-manipulation-policy-receipts" },
