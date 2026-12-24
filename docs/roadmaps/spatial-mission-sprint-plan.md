@@ -57,8 +57,10 @@ Status: partially implemented
   evidence events.
 - Add a reusable static local-frame polygon/centerline verifier for immediate
   warehouse, rescue-lane, and test-map deployments.
-- Remaining: add adapters/resolvers for ecosystem map formats such as GeoJSON,
-  Open-RMF lanes, ROS 2 Nav2 routes, and MAVLink mission fences.
+- Implemented: GeoJSON corridor resolvers (`parseGeoJsonCorridor`,
+  `resolveCorridorGeometry`) and `PolicyGateway.intercept()` corridor checks.
+- Remaining: add adapters/resolvers for Open-RMF lanes, ROS 2 Nav2 routes, and
+  MAVLink mission fences.
 
 ### P1 - Bridge population of spatial context
 
@@ -73,26 +75,35 @@ Status: partially implemented
   position, heading, observation time, and `mavlink-local-ned` frame when the
   message actually includes position/yaw fields. Velocity-only setpoints do not
   claim position proof.
-- Remaining: add ROS 2 odometry/TF population and richer MAVLink EKF/GPS
-  confidence when telemetry sources are available.
+- Implemented: ROS 2 odometry, PoseStamped, and TF localization populate
+  request spatial context. Invalid snapshots are omitted so the gateway fails
+  closed.
+- Remaining: richer MAVLink EKF/GPS confidence when telemetry sources are
+  available.
 
 ### P2 - Multi-robot corridor coordination
 
-Status: planned
+Status: implemented
 
 - Add corridor reservation/occupancy hooks for fleets.
 - Enforce maximum robots per zone, minimum convoy spacing, and route conflict
   prevention.
 - Add conformance fixtures for warehouse AMR and evacuation corridor scenarios.
+- Implemented: token `maxRobotsPerZone` and `minConvoySpacingMeters` checks in
+  `PolicyGateway.intercept()`, plus
+  `packages/conformance-tests/src/spatial-multi-robot-coordination-conformance.test.ts`.
 
 ### P2 - Rescue/logistics safety pack
 
-Status: planned
+Status: partially implemented
 
 - Add reusable geofence templates for evacuation corridors, casualty pickup
   points, staging zones, and no-go hazard zones.
 - Add operator-facing approval receipt fields: mission class, corridor ID,
   localization age, confidence, frame ID, and last verified zone.
+- Implemented: `EVACUATION_CORRIDOR_100M`, `CASUALTY_PICKUP_ZONE`,
+  `STAGING_AREA_50M`, and `HAZARD_NO_GO_ZONE` in `GEOFENCE_TEMPLATES`.
+- Remaining: operator-facing approval receipt fields.
 
 ## Acceptance criteria
 
