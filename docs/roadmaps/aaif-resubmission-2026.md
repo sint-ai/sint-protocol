@@ -210,9 +210,9 @@ Do not resubmit until all required items are true:
       [AAIF Release Gate Evidence, 2026-05-21](../reports/aaif-release-gate-2026-05-21.md)
       records PASS for `v0.3.0-rc1` on build, test, docs build, and conformance,
       linked from issue #207.
-- [ ] proposal distinguishes co-design, interop, pilot, and production evidence
-- [ ] proposal asks for the correct AAIF stage based on the evidence available
-      at that time
+- [x] The [proposal draft](../community/aaif-sandbox-proposal-2026-12.md) distinguishes co-design, interop, pilot and production evidence.
+- [x] The draft requests Sandbox based on the evidence available in December 2026.
+      Reassess before filing. The three open readiness gates above remain in force.
 
 ## Evidence Dossier Template
 
