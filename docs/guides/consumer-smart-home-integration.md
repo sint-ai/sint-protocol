@@ -45,7 +45,10 @@ policyGateway.use(deltaHumanPlugin);
 const haInterceptor = new HAInterceptor({
   policyGateway,
   agentDid: "did:key:z6Mk...", // Your AI agent's DID
+  tokenId: "01905f7c-4e8a-7b3d-9a1e-f2c3d4e5f6a7",
   homeAssistantHost: "homeassistant.local",
+  // Host-supplied Home Assistant client. Allow-path execution fails closed without it.
+  serviceClient: hostServiceClient,
   debug: true,
 });
 ```

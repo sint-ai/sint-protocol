@@ -14,6 +14,8 @@ export {
   type HAGatewayLike,
   type HAInterceptorConfig,
   type HACapabilityTokenTemplate,
+  type HAServiceCallClient,
+  type HAServiceCallRequest,
   type MCPToolCall,
   type MCPToolResult,
 } from "./ha-interceptor.js";

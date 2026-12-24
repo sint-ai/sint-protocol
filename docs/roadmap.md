@@ -40,8 +40,9 @@ window, a named adopter outside the co-design cluster, and two or three
 external deployment or pilot signals. External pull requests are not those
 things.
 
-Home Assistant, Matter, and health packages still skip build, typecheck, and
-tests. They are outside the supported slice.
+Home Assistant, Matter, and health packages run typed build, typecheck, and
+tests. Allowed Home Assistant and Matter calls dispatch through a host-injected
+client; missing transport fails closed. They remain outside the supported slice.
 
 ## What Landed Recently
 

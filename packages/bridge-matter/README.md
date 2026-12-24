@@ -86,7 +86,7 @@ escalatedTier: T2_ACT
 pnpm add @pshkv/bridge-matter
 ```
 
-**Note:** This package requires Matter controller integration (e.g., [@matter/main](https://www.npmjs.com/package/@matter/main)) for production use. Phase 2 implementation provides the SINT governance layer; Matter.js controller integration is in progress.
+**Note:** This package requires a host-supplied Matter controller client (for example [@matter/main](https://www.npmjs.com/package/@matter/main)) for execution. The interceptor dispatches only after `PolicyGateway.intercept()` allows the call. Missing transport fails closed. This package does not ship a vendor SDK or claim a live fabric.
 
 ## Usage
 
@@ -104,7 +104,10 @@ const policyGateway = createPolicyGateway({
 const interceptor = new MatterInterceptor({
   policyGateway,
   agentDid: "did:key:z6Mk...", // AI agent DID
+  tokenId: "01905f7c-4e8a-7b3d-9a1e-f2c3d4e5f6a7",
   fabricId: "fabric-home-01",
+  // Host supplies the Matter controller. Missing transport fails closed.
+  controllerClient: hostControllerClient,
   debug: true,
 });
 
@@ -209,7 +212,8 @@ This package implements **Phase 2** of the Physical AI Governance Roadmap:
 - ✅ **Matter cluster mapping** (this release)
 - ✅ **Tier-appropriate defaults** (this release)
 - ✅ **Δ_human integration hooks** (this release)
-- 🚧 **Matter.js controller integration** (Phase 2.2)
+- ✅ **Injected controller dispatch** after an allow decision; missing transport fails closed
+- 📋 **Live Matter fabric / vendor controller pilot** (outside the supported release slice)
 - 🚧 **Thread mesh support** (Phase 3: Edge/Nano)
 
 ## Related Packages

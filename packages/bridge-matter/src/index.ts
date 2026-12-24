@@ -13,6 +13,7 @@ export {
   type MatterGatewayLike,
   type MatterInterceptorConfig,
   type MatterCapabilityTokenTemplate,
+  type MatterControllerClient,
   type MatterOperationResult,
 } from "./matter-interceptor.js";
 

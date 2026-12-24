@@ -6,6 +6,12 @@
 
 `@pshkv/bridge-health` implements **Phase 5** of the [Physical AI Governance Roadmap](../../docs/roadmaps/PHYSICAL_AI_GOVERNANCE_2026-2029.md): health fabric with on-device differential privacy, user-owned keys, and FHIR R5 Consent enforcement.
 
+This package maps FHIR and HealthKit/Health Connect access, consent, caregiver
+delegation, and privacy-budget checks. It has no allow-path execution
+interceptor: callers still perform the FHIR or device call after
+`PolicyGateway.intercept()`. It does not claim a live FHIR server or clinical
+pilot.
+
 This bridge enables AI agents to access health data (FHIR resources, Apple HealthKit, Google Health Connect) with:
 - **FHIR R5 Consent** as capability tokens
 - **Tiered data egress** (on-device RAW → cloud aggregates only)
