@@ -128,8 +128,11 @@ Exit criteria:
 Status:
 
 - token-level `cryptoProfile` and `postQuantumSignatures` metadata are defined
+- pluggable ML-DSA-65 and hybrid Ed25519 + ML-DSA-65 verifier adapters exist
+  and require an operator-supplied provider
 - non-classic token profiles currently fail closed with
-  `UNSUPPORTED_CRYPTO_PROFILE`
+  `UNSUPPORTED_CRYPTO_PROFILE` unless that provider is registered
+- hybrid issuance, ledger hash migration, and transport hardening remain open
 - detailed migration plan lives in
   `docs/roadmaps/post-quantum-crypto-agility.md`
 

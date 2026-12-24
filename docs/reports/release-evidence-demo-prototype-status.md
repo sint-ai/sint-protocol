@@ -3,7 +3,10 @@
 At `13e72e34`, the Factory Action Pack has an executable conformance fixture.
 An end-to-end factory run against a supported simulator remains
 **TBD (unverified)**. Home Assistant, Matter and health remain outside the
-supported release scope. The [support matrix](./adapter-simulator-support-matrix.md)
+supported release scope. Typed build, typecheck and tests for those three
+packages passed on 2026-12-24; see
+[consumer and health bridge verification](./consumer-health-bridge-verification-2026-12-24.md).
+The [support matrix](./adapter-simulator-support-matrix.md)
 lists the corresponding packages, dependencies and tests.
 
 ## Factory Action Pack
@@ -57,23 +60,23 @@ adapter revision alongside the decisions and exported receipt chain.
 ## Consumer and health prototypes
 
 The [foundation release report](./foundation-release-2026-10-24.md)
-(`7dbddd4b`) excludes all three prototypes. Their current `package.json`
-scripts confirm the exemptions. A successful workspace task can therefore
-represent a skip.
+(`7dbddd4b`) excluded all three prototypes while their scripts skipped typed
+build and typecheck. Those skip scripts are removed. Each package now runs
+`tsc --build`, `tsc --noEmit` and `vitest run`. The packages remain outside
+the supported release slice.
 
 | Prototype | Built in the repository | Build and test evidence | External validation or pilot |
 | --- | --- | --- | --- |
-| Home Assistant (`df483571`, guide `c5652b4a`) | `packages/bridge-homeassistant/src/` contains device profiles, entity/service mapping and `ha-interceptor.ts`. Its `executeServiceCall` returns placeholder success. | Build, typecheck and test scripts echo skip messages. `__tests__/consumer-profiles.test.ts` exists. | No live MCP service or household pilot evidenced. Tested Home Assistant version **TBD (unverified)**. |
-| Matter (`393952fb`) | `packages/bridge-matter/src/cluster-mapper.ts` maps device access. In `src/matter-interceptor.ts`, `executeMatterOperation` returns placeholder success. | Build, typecheck and test scripts echo skip messages. No package test file found. | No controller, fabric or device pilot evidenced. Tested Matter version **TBD (unverified)**. |
-| Health (`e7881571`, `ae27e8c3`, `565dea09`) | `packages/bridge-health/src/index.ts` exports FHIR and HealthKit/Health Connect mappings, consent, caregiver delegation, privacy-budget and regulated-data helpers. | Build and typecheck skip. Vitest runs `__tests__/regulated-runtime-metadata.test.ts`, covering classification, token policy and delegated scope. | No live FHIR server, device integration or clinical pilot evidenced. Tested platform versions **TBD (unverified)**. |
+| Home Assistant (`df483571`, guide `c5652b4a`) | `packages/bridge-homeassistant/src/` contains device profiles, entity/service mapping and `ha-interceptor.ts`. The interceptor calls `PolicyGateway.intercept()`. `executeServiceCall` still returns placeholder success. | Typed build, typecheck and tests passed on 2026-12-24. See [verification](./consumer-health-bridge-verification-2026-12-24.md). | No live MCP service or household pilot evidenced. Tested Home Assistant version **TBD (unverified)**. |
+| Matter (`393952fb`) | `packages/bridge-matter/src/cluster-mapper.ts` maps device access. The interceptor calls `PolicyGateway.intercept()`. `executeMatterOperation` still returns placeholder success. | Typed build, typecheck and tests passed on 2026-12-24. See [verification](./consumer-health-bridge-verification-2026-12-24.md). | No controller, fabric or device pilot evidenced. Tested Matter version **TBD (unverified)**. |
+| Health (`e7881571`, `ae27e8c3`, `565dea09`) | `packages/bridge-health/src/index.ts` exports FHIR and HealthKit/Health Connect mappings, consent, caregiver delegation, privacy-budget and regulated-data helpers. | Typed build, typecheck and tests passed on 2026-12-24. See [verification](./consumer-health-bridge-verification-2026-12-24.md). | No live FHIR server, device integration or clinical pilot evidenced. Tested platform versions **TBD (unverified)**. |
 
 The [smart home guide](../guides/consumer-smart-home-integration.md) gives a
 Home Assistant 2024.11+ prerequisite and describes Matter 1.3 as a next step.
-Both prototypes now have source, but their interceptors call `evaluatePolicy`
-and return simulated success on the allow path. Before expanding support,
-exercise the current `PolicyGateway.intercept()` contract, replace placeholder
-execution, run typed builds and tests, and record the actual device or service
-versions and outcomes.
+Home Assistant and Matter interceptors now call `PolicyGateway.intercept()`.
+Allow-path execution is still a placeholder. Before expanding support, replace
+placeholder execution and record the actual device or service versions and
+outcomes.
 
 ## Reproduce local checks
 
@@ -86,5 +89,13 @@ pnpm run build
 pnpm run demo:factory-action
 pnpm --filter @pshkv/conformance-tests exec vitest run src/authenticated-factory-evidence-conformance.test.ts
 pnpm --filter @pshkv/gate-evidence-ledger exec vitest run __tests__/factory-trace-bundle.test.ts
+pnpm --filter @pshkv/bridge-health build
+pnpm --filter @pshkv/bridge-health typecheck
 pnpm --filter @pshkv/bridge-health test
+pnpm --filter @pshkv/bridge-homeassistant build
+pnpm --filter @pshkv/bridge-homeassistant typecheck
+pnpm --filter @pshkv/bridge-homeassistant test
+pnpm --filter @pshkv/bridge-matter build
+pnpm --filter @pshkv/bridge-matter typecheck
+pnpm --filter @pshkv/bridge-matter test
 ```
