@@ -5,6 +5,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
+import { auditCounts } from "./lib/dependency-audit.mjs";
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(scriptDir, "..");
@@ -30,14 +31,11 @@ try {
   parsed = null;
 }
 
-const summary = parsed?.metadata?.vulnerabilities ?? parsed?.vulnerabilities ?? {};
-const counts = {
-  info: Number(summary.info ?? 0),
-  low: Number(summary.low ?? 0),
-  moderate: Number(summary.moderate ?? 0),
-  high: Number(summary.high ?? 0),
-  critical: Number(summary.critical ?? 0),
-};
+const counts = auditCounts(parsed, audit.status);
+if (!counts) {
+  console.error("[dependency-review] incomplete production audit. Existing evidence was left unchanged.");
+  process.exit(1);
+}
 const total = counts.info + counts.low + counts.moderate + counts.high + counts.critical;
 
 mkdirSync(reportsDir, { recursive: true });
@@ -84,7 +82,7 @@ const report = `# Dependency Review Report
 ## Notes
 
 - This report is generated from production dependency audit output.
-- If JSON parsing fails, inspect the raw artifact linked above.
+- The report covers production dependencies only.
 `;
 writeFileSync(reportPath, report, "utf8");
 

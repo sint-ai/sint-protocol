@@ -18,6 +18,10 @@ This command:
 3. writes a raw audit artifact to `docs/reports/dependency-audit-YYYY-MM-DD.json`
 4. writes a summary report to `docs/reports/dependency-review-latest.md`
 
+If the audit fails to return complete severity counts, the command exits
+with an error and preserves the previous report. Check its date and lockfile
+hash before using it for a release.
+
 ## Optional Gate Mode
 
 To fail when high/critical vulnerabilities are present:
@@ -45,9 +49,9 @@ explicit remediation trail when findings exist.
 Most recent generated artifacts:
 
 - `docs/reports/dependency-review-latest.md`
-- `docs/reports/dependency-audit-2026-05-22.json`
+- `docs/reports/dependency-audit-2026-12-24.json`
 
-Current high-severity remediation tracker:
+Historical high-severity remediation tracker:
 
 - [Issue #209](https://github.com/sint-ai/sint-protocol/issues/209)
 

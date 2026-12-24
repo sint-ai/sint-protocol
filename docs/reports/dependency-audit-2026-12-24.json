@@ -1,0 +1,8 @@
+{
+  "generatedAt": "2026-12-24T07:33:24.975Z",
+  "command": "pnpm audit --prod --json",
+  "exitCode": 0,
+  "parseable": true,
+  "stdout": "{\n  \"actions\": [],\n  \"advisories\": {},\n  \"muted\": [],\n  \"metadata\": {\n    \"vulnerabilities\": {\n      \"info\": 0,\n      \"low\": 0,\n      \"moderate\": 0,\n      \"high\": 0,\n      \"critical\": 0\n    },\n    \"dependencies\": 220,\n    \"devDependencies\": 0,\n    \"optionalDependencies\": 0,\n    \"totalDependencies\": 220\n  }\n}\n",
+  "stderr": ""
+}
