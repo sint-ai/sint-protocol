@@ -63,5 +63,5 @@ certify machine capability, part quality, or regulatory compliance.
 - [Factory Action Pack Demo](./factory-action-pack-demo.md)
 - [VLA Governance](../vla-governance.md)
 - [Authenticated factory evidence](./authenticated-factory-evidence.md)
-- [Dexterous-cell example](../../sint-industrial/examples/dexterous-cell/README.md)
+- [Dexterous-cell example](https://github.com/sint-ai/sint-protocol/blob/main/sint-industrial/examples/dexterous-cell/README.md)
 - [In-repo simulator run evidence](../reports/factory-in-repo-simulator-demo-2026-12-24.md)
