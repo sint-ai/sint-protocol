@@ -30,5 +30,6 @@
     "type": "git",
     "url": "https://github.com/sint-ai/sint-protocol",
     "directory": "packages/token-registry"
-  }
+  },
+  "license": "Apache-2.0"
 }

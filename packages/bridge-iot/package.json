@@ -33,5 +33,6 @@
     "type": "git",
     "url": "https://github.com/sint-ai/sint-protocol",
     "directory": "packages/bridge-iot"
-  }
+  },
+  "license": "Apache-2.0"
 }

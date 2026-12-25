@@ -16,7 +16,7 @@ const output = resolve(
 
 const files = execFileSync(
   "git",
-  ["ls-files", "package.json", "packages/*/package.json", "apps/*/package.json", "capsules/*/package.json", "sdks/typescript/package.json"],
+  ["ls-files", "package.json", "packages/*/package.json", "apps/*/package.json", "capsules/*/package.json", "examples/*/package.json", "sdks/typescript/package.json"],
   { cwd: root, encoding: "utf8" },
 ).trim().split("\n").filter(Boolean).sort();
 

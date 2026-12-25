@@ -34,5 +34,6 @@
     "type": "git",
     "url": "https://github.com/sint-ai/sint-protocol",
     "directory": "packages/bridge-a2a"
-  }
+  },
+  "license": "Apache-2.0"
 }

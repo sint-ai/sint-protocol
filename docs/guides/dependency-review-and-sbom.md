@@ -29,6 +29,9 @@ The [RC repeat](../reports/dependency-audit-rc-2026-12-25.md) on 2026-12-25
 UTC against lockfile SHA-256
 `d86dd3d65a182710ebeebd312b80c1ec25924ae9a71383c072476ae7c1ddb46e`
 again returned zero known vulnerabilities for both audits.
+The [workspace license and SBOM follow-up](../reports/workspace-license-sbom-2026-12-25.md)
+then recorded Apache-2.0 on every workspace manifest and regenerated the
+SPDX SBOM with zero license `NOASSERTION` rows.
 The updated toolchain was tested with Node 22.23.1 and pnpm 9.15.0.
 Use Node 22.12 or later on the Node 22 line for the jsdom 27 test environment.
 
@@ -62,6 +65,8 @@ Most recent generated artifacts:
 - `docs/reports/dependency-audit-2026-12-25.json`
 - `docs/reports/dependency-audit-full-2026-12-25.json`
 - `docs/reports/dependency-audit-rc-2026-12-25.md`
+- `docs/reports/workspace-license-sbom-2026-12-25.md`
+- `docs/reports/sbom-spdx-workspace-2026-12-25.json`
 
 Historical high-severity remediation tracker:
 

@@ -8,5 +8,6 @@
   "exports": { ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" } },
   "scripts": { "build": "tsc --build --force", "clean": "rm -rf dist *.tsbuildinfo", "typecheck": "tsc --noEmit", "test": "vitest run" },
   "dependencies": { "@pshkv/gate-evidence-ledger": "workspace:*" },
-  "devDependencies": { "typescript": "^5.7.0", "vitest": "^3.0.0" }
+  "devDependencies": { "typescript": "^5.7.0", "vitest": "^3.0.0" },
+  "license": "Apache-2.0"
 }

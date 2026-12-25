@@ -113,20 +113,25 @@ No GPL, AGPL, LGPL, or SSPL buckets were reported. Full listing:
 [dependency-licenses-2026-12-25.json](./dependency-licenses-2026-12-25.json).
 
 The workspace SBOM generator reads `license` from each tracked
-`package.json`. Of 59 workspace manifests, 18 declare a license and 41 do
-not. The generator therefore records `NOASSERTION` for packages such as
-`@pshkv/gateway-server`, `@pshkv/bridge-ros2`, and the root
-`sint-protocol` manifest. The repository root `LICENSE` file is Apache-2.0.
-This is a remaining SBOM completeness finding for human review. It is not a
-vulnerability finding.
+`package.json`. At the original RC revision, of 59 workspace manifests, 18
+declared a license and 41 did not. The generator therefore recorded
+`NOASSERTION` for packages such as `@pshkv/gateway-server`,
+`@pshkv/bridge-ros2`, and the root `sint-protocol` manifest. The
+repository root `LICENSE` file is Apache-2.0.
+
+The [workspace license and SBOM follow-up](./workspace-license-sbom-2026-12-25.md)
+added Apache-2.0 to those 41 manifests, aligned three MIT declarations with
+the repository license, and regenerated the SPDX SBOM at
+`e558b2607d483b1b969232084d79436dc47a1add`. That document contains 59
+workspace packages, Apache-2.0 on every license row, and zero license
+`NOASSERTION` rows.
 
 ## Remaining review items
 
 - Both audits returned zero known vulnerabilities. No advisory IDs need
   remediation from this run.
-- Workspace manifests with no `license` field make the generated SPDX SBOM
-  incomplete. A human should decide whether to add license fields before
-  tagging.
+- Workspace SPDX license rows are complete. See the
+  [workspace license and SBOM follow-up](./workspace-license-sbom-2026-12-25.md).
 - `caniuse-lite` is CC-BY-4.0. Confirm that attribution is acceptable for
   the release train.
 - CI on this RC pull request still needs to repeat the service integration

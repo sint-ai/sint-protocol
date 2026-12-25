@@ -94,4 +94,4 @@ const handler = new SintGovernanceHandler({
 
 ## License
 
-MIT — [SINT AI Lab](https://sint.gg)
+Apache-2.0 — [SINT AI Lab](https://sint.gg)
