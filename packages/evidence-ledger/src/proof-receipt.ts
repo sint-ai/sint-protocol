@@ -150,6 +150,50 @@ export function generateProofReceipt(
 }
 
 /**
+ * Generate a proof receipt with an async signer, including HSM-backed
+ * TokenSigner implementations. The returned signature is not re-verified
+ * here; callers that require fail-closed HSM semantics should verify with
+ * `verifyProofReceipt` before accepting the receipt.
+ */
+export async function generateProofReceiptAsync(
+  targetEvent: SintLedgerEvent,
+  chainEvents: readonly SintLedgerEvent[],
+  signerPublicKey: Ed25519PublicKey,
+  signFn: (data: string) => Promise<string>,
+): Promise<SintProofReceipt> {
+  const hashChain: SHA256[] = chainEvents.map((e) => e.hash);
+  const hashChainAlgorithms = receiptAlgorithms(chainEvents);
+  const hashAlgorithm = resolveLedgerEventHashAlgorithm(targetEvent);
+  if (!hashAlgorithm || !hashChainAlgorithms) {
+    throw new Error("UNSUPPORTED_HASH_ALGORITHM");
+  }
+
+  const generatedAt = new Date()
+    .toISOString()
+    .replace(/\.(\d{3})Z$/, ".$1000Z");
+
+  const unsigned = {
+    eventId: targetEvent.eventId,
+    eventHash: targetEvent.hash,
+    hashChain,
+    hashAlgorithm,
+    hashChainAlgorithms,
+    generatedAt,
+    signerPublicKey,
+  };
+
+  const signature = await signFn(canonicalJsonStringify(signedReceiptPayload({
+    ...unsigned,
+    signature: "",
+  })));
+
+  return {
+    ...unsigned,
+    signature,
+  };
+}
+
+/**
  * Verify a Proof Receipt's hash chain integrity.
  * Pure function.
  *

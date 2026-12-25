@@ -15,6 +15,7 @@ export { queryLedger, replayEvents } from "./reader.js";
 export {
   computeReceiptLinkageHash,
   generateProofReceipt,
+  generateProofReceiptAsync,
   generateBilateralProofReceiptPair,
   verifyProofReceipt,
   verifyBilateralProofReceipt,

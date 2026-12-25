@@ -51,6 +51,14 @@ const delegated = await delegateCapabilityToken({
 });
 ```
 
+## Hardware-backed signing
+
+Production issuers can keep Ed25519 private keys in an HSM, PKCS#11 token, or
+cloud KMS. Use `issueCapabilityTokenWithSigner()` with a `TokenSigner` from
+`@pshkv/hsm-signer`. See [HSM token signing](../../docs/guides/hsm-token-signing.md).
+
+The original `issueCapabilityToken(request, issuerPrivateKey)` API is unchanged.
+
 ## Features
 
 - **Ed25519 signatures** — fast, compact, modern cryptography

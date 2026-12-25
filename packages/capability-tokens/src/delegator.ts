@@ -29,7 +29,11 @@ import {
   type PostQuantumSignatureSignerProvider,
   type PostQuantumSignatureVerifierProvider,
 } from "./crypto-profile.js";
-import { issueCapabilityToken } from "./issuer.js";
+import {
+  issueCapabilityToken,
+  issueCapabilityTokenWithSigner,
+} from "./issuer.js";
+import type { TokenSigner } from "./token-signer.js";
 import { validateCapabilityToken } from "./validator.js";
 
 /**
@@ -249,13 +253,51 @@ export function delegateCapabilityToken(
   delegatorPrivateKey: string,
   crypto?: DelegationCryptoOptions,
 ): Result<SintCapabilityToken, CapabilityTokenError> {
-  // Check delegation depth limit
+  const prepared = prepareDelegation(parentToken, params, crypto);
+  if (!prepared.ok) return prepared;
+
+  return issueCapabilityToken(
+    prepared.value.request,
+    delegatorPrivateKey,
+    prepared.value.options,
+  );
+}
+
+/**
+ * Delegate a capability token using a pluggable signer.
+ * The signer public key must match the parent token subject.
+ */
+export async function delegateCapabilityTokenWithSigner(
+  parentToken: SintCapabilityToken,
+  params: DelegationParams,
+  signer: TokenSigner,
+  crypto?: DelegationCryptoOptions,
+): Promise<Result<SintCapabilityToken, CapabilityTokenError>> {
+  const prepared = prepareDelegation(parentToken, params, crypto);
+  if (!prepared.ok) return prepared;
+
+  return issueCapabilityTokenWithSigner(
+    prepared.value.request,
+    signer,
+    prepared.value.options,
+  );
+}
+
+interface PreparedDelegation {
+  readonly request: Parameters<typeof issueCapabilityToken>[0];
+  readonly options?: DelegationCryptoOptions;
+}
+
+function prepareDelegation(
+  parentToken: SintCapabilityToken,
+  params: DelegationParams,
+  crypto?: DelegationCryptoOptions,
+): Result<PreparedDelegation, CapabilityTokenError> {
   const newDepth = parentToken.delegationChain.depth + 1;
   if (newDepth > MAX_DELEGATION_DEPTH) {
     return err("DELEGATION_DEPTH_EXCEEDED");
   }
 
-  // Validate parent token is still valid (signature + expiry)
   const parentValidation = validateCapabilityToken(parentToken, {
     resource: parentToken.resource,
     action: parentToken.actions[0]!,
@@ -274,7 +316,6 @@ export function delegateCapabilityToken(
     return err("UNSUPPORTED_CRYPTO_PROFILE");
   }
 
-  // Determine actions — can only be a subset
   const delegatedActions = params.restrictActions
     ? params.restrictActions.filter((a) => parentToken.actions.includes(a))
     : [...parentToken.actions];
@@ -283,28 +324,23 @@ export function delegateCapabilityToken(
     return err("INSUFFICIENT_PERMISSIONS");
   }
 
-  // Determine expiry — must be <= parent's expiry
   let expiresAt = parentToken.expiresAt;
   if (params.expiresAt) {
     const requestedExpiry = new Date(params.expiresAt);
     const parentExpiry = new Date(parentToken.expiresAt);
     if (requestedExpiry > parentExpiry) {
-      // Cannot extend expiry beyond parent — use parent's expiry
       expiresAt = parentToken.expiresAt;
     } else {
       expiresAt = params.expiresAt;
     }
   }
 
-  // Match trust-chain verification. Without a polygon containment proof,
-  // only a first geofence or the unchanged parent boundary is supported.
   const parentFence = parentToken.constraints.geofence;
   const requestedFence = params.tightenConstraints?.geofence;
   if (parentFence && requestedFence && canonicalJsonStringify(parentFence) !== canonicalJsonStringify(requestedFence)) {
     return err("INSUFFICIENT_PERMISSIONS");
   }
 
-  // Attenuate constraints
   const constraints = attenuateConstraints(
     parentToken.constraints,
     params.tightenConstraints,
@@ -317,45 +353,69 @@ export function delegateCapabilityToken(
     return regulatedDataPolicy;
   }
 
-  // Issue the delegated token. Hybrid parents keep the hybrid profile so a
-  // child cannot escape the dual-signature requirement.
-  return issueCapabilityToken(
-    {
-      issuer: parentToken.subject, // The delegator becomes the issuer
-      subject: params.newSubject,
-      resource: parentToken.resource,
-      actions: delegatedActions,
-      constraints,
-      modelConstraints: parentToken.modelConstraints,
-      regulatedDataPolicy: regulatedDataPolicy.value,
-      attestationRequirements: parentToken.attestationRequirements,
-      verifiableComputeRequirements: parentToken.verifiableComputeRequirements,
-      executionEnvelope: parentToken.executionEnvelope,
-      adaptationPermit: parentToken.adaptationPermit,
-      behavioralConstraints: parentToken.behavioralConstraints,
-      autonomyPolicy: parentToken.autonomyPolicy,
-      humanAuthorityRequirements: parentToken.humanAuthorityRequirements,
-      deploymentEnvelope: parentToken.deploymentEnvelope,
-      manufacturingEnvelope: parentToken.manufacturingEnvelope,
-      hazardousEnergyEnvelope: parentToken.hazardousEnergyEnvelope,
-      delegationChain: {
-        parentTokenId: parentToken.tokenId,
-        depth: newDepth,
-        attenuated: true,
-      },
-      expiresAt,
-      revocable: parentToken.revocable,
-      revocationEndpoint: parentToken.revocationEndpoint,
+  return {
+    ok: true,
+    value: {
+      request: buildDelegatedRequest(
+        parentToken,
+        params,
+        delegatedActions,
+        constraints,
+        regulatedDataPolicy.value,
+        expiresAt,
+        newDepth,
+        parentProfile,
+      ),
       ...(parentProfile === HYBRID_ED25519_MLDSA65_PROFILE
-        ? { cryptoProfile: HYBRID_ED25519_MLDSA65_PROFILE }
+        ? {
+            options: {
+              mlDsa65Signer: crypto!.mlDsa65Signer,
+              mlDsa65Verifier: crypto!.mlDsa65Verifier,
+            },
+          }
         : {}),
     },
-    delegatorPrivateKey,
-    parentProfile === HYBRID_ED25519_MLDSA65_PROFILE
-      ? {
-          mlDsa65Signer: crypto!.mlDsa65Signer,
-          mlDsa65Verifier: crypto!.mlDsa65Verifier,
-        }
-      : undefined,
-  );
+  };
+}
+
+function buildDelegatedRequest(
+  parentToken: SintCapabilityToken,
+  params: DelegationParams,
+  delegatedActions: readonly string[],
+  constraints: SintPhysicalConstraints,
+  regulatedDataPolicy: SintRegulatedDataPolicy | undefined,
+  expiresAt: SintCapabilityToken["expiresAt"],
+  newDepth: number,
+  parentProfile: string,
+): Parameters<typeof issueCapabilityToken>[0] {
+  return {
+    issuer: parentToken.subject,
+    subject: params.newSubject,
+    resource: parentToken.resource,
+    actions: delegatedActions,
+    constraints,
+    modelConstraints: parentToken.modelConstraints,
+    regulatedDataPolicy,
+    attestationRequirements: parentToken.attestationRequirements,
+    verifiableComputeRequirements: parentToken.verifiableComputeRequirements,
+    executionEnvelope: parentToken.executionEnvelope,
+    adaptationPermit: parentToken.adaptationPermit,
+    behavioralConstraints: parentToken.behavioralConstraints,
+    autonomyPolicy: parentToken.autonomyPolicy,
+    humanAuthorityRequirements: parentToken.humanAuthorityRequirements,
+    deploymentEnvelope: parentToken.deploymentEnvelope,
+    manufacturingEnvelope: parentToken.manufacturingEnvelope,
+    hazardousEnergyEnvelope: parentToken.hazardousEnergyEnvelope,
+    delegationChain: {
+      parentTokenId: parentToken.tokenId,
+      depth: newDepth,
+      attenuated: true,
+    },
+    expiresAt,
+    revocable: parentToken.revocable,
+    revocationEndpoint: parentToken.revocationEndpoint,
+    ...(parentProfile === HYBRID_ED25519_MLDSA65_PROFILE
+      ? { cryptoProfile: HYBRID_ED25519_MLDSA65_PROFILE }
+      : {}),
+  };
 }

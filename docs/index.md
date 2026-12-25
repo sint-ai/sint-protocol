@@ -52,6 +52,7 @@ limits, and tamper-evident audit evidence before execution.
 - Standalone certification tool: [Guide](./guides/standalone-certification-tool.md)
 - NIST submission playbook: [Guide](./guides/nist-submission-playbook.md)
 - Mission Authority reference gateway: [Guide](./guides/mission-authority-reference-gateway.md)
+- HSM token signing: [Guide](./guides/hsm-token-signing.md)
 - Regulated agent runtime quickstart: [Guide](./guides/regulated-agent-runtime-quickstart.md)
 - Spatial integrity policy: [Guide](./guides/spatial-integrity-policy.md)
 - Deployment readiness execution plan: [Roadmap](./roadmaps/deployment-readiness-execution-plan-2026.md)

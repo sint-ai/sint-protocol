@@ -42,6 +42,7 @@ SINT Protocol is a security enforcement layer that sits between AI agents and ph
 ```
 packages/core/              → Shared types, Zod schemas, tier constants, DFA states
 packages/capability-tokens/ → Ed25519 token issuance, delegation, revocation
+packages/hsm-signer/        → HSM / PKCS#11 / KMS token signing adapters
 packages/policy-gateway/    → THE choke point: tiers, constraints, rate limiting, M-of-N
 packages/evidence-ledger/   → SHA-256 hash-chained append-only audit log
 packages/execution-broker/  → Proof-carrying, single-dispatch execution boundary

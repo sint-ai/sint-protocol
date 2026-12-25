@@ -8,6 +8,7 @@
   "references": [
     { "path": "../core" },
     { "path": "../capability-tokens" },
+    { "path": "../hsm-signer" },
     { "path": "../policy-gateway" },
     { "path": "../evidence-ledger" },
     { "path": "../bridge-a2a" },

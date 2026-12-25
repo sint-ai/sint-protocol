@@ -23,7 +23,7 @@ import {
   err,
   ok,
 } from "@pshkv/core";
-import { sign } from "./crypto.js";
+import { sign, verify } from "./crypto.js";
 import {
   CLASSIC_ED25519_PROFILE,
   HYBRID_ED25519_MLDSA65_PROFILE,
@@ -35,6 +35,7 @@ import {
   computePostQuantumSigningPayload,
   computeSigningPayload,
 } from "./signing-payload.js";
+import type { TokenSigner } from "./token-signer.js";
 import { generateUUIDv7, nowISO8601 } from "./utils.js";
 
 export { computePostQuantumSigningPayload, computeSigningPayload };
@@ -136,11 +137,18 @@ function signHybridMlDsa65(
  * }
  * ```
  */
-export function issueCapabilityToken(
+interface PreparedCapabilityTokenIssuance {
+  readonly unsignedToken: Omit<SintCapabilityToken, "signature">;
+  readonly payload: string;
+  readonly cryptoProfile:
+    | typeof CLASSIC_ED25519_PROFILE
+    | typeof HYBRID_ED25519_MLDSA65_PROFILE;
+}
+
+function prepareCapabilityTokenIssuance(
   request: SintCapabilityTokenRequest,
-  issuerPrivateKey: string,
   options?: CapabilityTokenIssuanceOptions,
-): Result<SintCapabilityToken, CapabilityTokenError> {
+): Result<PreparedCapabilityTokenIssuance, CapabilityTokenError> {
   // Validate input via Zod schema
   const parsed = capabilityTokenRequestSchema.safeParse(request);
   if (!parsed.success) {
@@ -227,17 +235,81 @@ export function issueCapabilityToken(
     };
   }
 
-  // Sign the canonical payload
-  const payload = computeSigningPayload(unsignedToken);
-  const signature = sign(issuerPrivateKey, payload);
-  const issued = { ...unsignedToken, signature };
+  return ok({
+    unsignedToken,
+    payload: computeSigningPayload(unsignedToken),
+    cryptoProfile,
+  });
+}
 
-  if (cryptoProfile === HYBRID_ED25519_MLDSA65_PROFILE && options?.mlDsa65Verifier) {
+function finalizeIssuedToken(
+  prepared: PreparedCapabilityTokenIssuance,
+  signature: string,
+  options?: CapabilityTokenIssuanceOptions,
+): Result<SintCapabilityToken, CapabilityTokenError> {
+  const issued = { ...prepared.unsignedToken, signature };
+
+  if (
+    prepared.cryptoProfile === HYBRID_ED25519_MLDSA65_PROFILE &&
+    options?.mlDsa65Verifier
+  ) {
     const verified = createHybridEd25519MlDsa65VerifierAdapter(
       options.mlDsa65Verifier,
-    )({ token: issued, signingPayload: payload });
+    )({ token: issued, signingPayload: prepared.payload });
     if (!verified.ok) return verified;
   }
 
   return ok(issued);
+}
+
+export function issueCapabilityToken(
+  request: SintCapabilityTokenRequest,
+  issuerPrivateKey: string,
+  options?: CapabilityTokenIssuanceOptions,
+): Result<SintCapabilityToken, CapabilityTokenError> {
+  const prepared = prepareCapabilityTokenIssuance(request, options);
+  if (!prepared.ok) return prepared;
+
+  const signature = sign(issuerPrivateKey, prepared.value.payload);
+  return finalizeIssuedToken(prepared.value, signature, options);
+}
+
+/**
+ * Issue a capability token using a pluggable signer.
+ *
+ * Hardware-backed HSM providers implement {@link TokenSigner}. The signer
+ * public key must match `request.issuer`. Returned signatures are verified
+ * locally; HSM timeouts, lockouts, and invalid signatures fail closed.
+ */
+export async function issueCapabilityTokenWithSigner(
+  request: SintCapabilityTokenRequest,
+  signer: TokenSigner,
+  options?: CapabilityTokenIssuanceOptions,
+): Promise<Result<SintCapabilityToken, CapabilityTokenError>> {
+  if (signer.algorithm !== "Ed25519") {
+    return err("UNSUPPORTED_CRYPTO_PROFILE");
+  }
+  if (signer.publicKey !== request.issuer) {
+    return err("UNKNOWN_ISSUER");
+  }
+
+  const prepared = prepareCapabilityTokenIssuance(request, options);
+  if (!prepared.ok) return prepared;
+
+  let signature: string;
+  try {
+    signature = await signer.sign(prepared.value.payload);
+  } catch {
+    return err("INVALID_SIGNATURE");
+  }
+
+  if (
+    typeof signature !== "string" ||
+    signature.trim().length === 0 ||
+    !verify(request.issuer, signature, prepared.value.payload)
+  ) {
+    return err("INVALID_SIGNATURE");
+  }
+
+  return finalizeIssuedToken(prepared.value, signature, options);
 }
