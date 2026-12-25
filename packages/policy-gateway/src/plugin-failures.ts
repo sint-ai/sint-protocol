@@ -30,6 +30,10 @@ export interface AuditEvent {
   readonly payload: Record<string, unknown>;
 }
 const advisorySeats = new Set<string>(["goalHijack.analyze", "memoryIntegrity.check", "csml.evaluateAgent", "argInjection.analyze"]);
+
+function isPromiseLike<T>(value: T | Promise<T>): value is Promise<T> {
+  return typeof value === "object" && value !== null && typeof (value as Promise<T>).then === "function";
+}
 const tierSchema = z.nativeEnum(ApprovalTier);
 const severity = z.enum(["low", "medium", "high"]);
 const strings = z.array(z.string());
@@ -135,28 +139,48 @@ export class PluginFailureScope {
     return failure;
   }
 
+  private settlePluginValue<T>(seat: string, value: T): Result<T, PluginFailureKind> {
+    if (value && typeof value === "object" && "ok" in value && value.ok === false && seat !== "revocation.check") {
+      return err<PluginFailureKind>("error_result");
+    }
+    const schema = schemas[seat];
+    if (schema && !schema.safeParse(value).success) return err<PluginFailureKind>("invalid_result");
+    return ok<T>(value);
+  }
+
+  private finishPluginResult<T>(seat: string, result: Result<T, PluginFailureKind>): Result<T, PluginFailure> {
+    if (result.ok && seat !== "audit.append") this.checks.push({ seat, status: "success" });
+    return result.ok ? result : err(this.failure(seat, result.error));
+  }
+
   async run<T>(seat: string, invoke: () => T | Promise<T>): Promise<Result<T, PluginFailure>> {
     if (!Number.isInteger(this.timeoutMs) || this.timeoutMs < 1 || this.timeoutMs > 30_000) {
       return err(this.failure(seat, "invalid_configuration"));
     }
+
+    let invoked: T | Promise<T>;
+    try {
+      invoked = invoke();
+    } catch {
+      return err(this.failure(seat, "exception"));
+    }
+
+    // In-process stores and default policies return synchronously. Skip the
+    // timeout timer on that path; async plugins keep the fail-closed deadline.
+    if (!isPromiseLike(invoked)) {
+      return this.finishPluginResult(seat, this.settlePluginValue(seat, invoked));
+    }
+
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const outcome = Promise.resolve().then(invoke).then(
-      value => {
-        if (value && typeof value === "object" && "ok" in value && value.ok === false && seat !== "revocation.check") {
-          return err<PluginFailureKind>("error_result");
-        }
-        const schema = schemas[seat];
-        if (schema && !schema.safeParse(value).success) return err<PluginFailureKind>("invalid_result");
-        return ok<T>(value);
-      },
+    const outcome = Promise.resolve(invoked).then(
+      value => this.settlePluginValue(seat, value),
     ).catch(() => err<PluginFailureKind>("exception"));
     const timeout = new Promise<Result<T, PluginFailureKind>>(resolve => {
       timer = setTimeout(() => resolve(err("timeout")), this.timeoutMs);
     });
     const result = await Promise.race([outcome, timeout]);
     clearTimeout(timer);
-    if (result.ok && seat !== "audit.append") this.checks.push({ seat, status: "success" });
-    return result.ok ? result : err(this.failure(seat, result.error));
+    return this.finishPluginResult(seat, result);
   }
 
   unexpected(): PolicyDecision { return this.deny(this.failure("gateway.internal", "exception")); }

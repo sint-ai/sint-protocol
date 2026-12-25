@@ -1,27 +1,73 @@
 /**
  * SINT Protocol — Ed25519 cryptographic utilities.
  *
- * Wraps @noble/ed25519 for deterministic, side-effect-free
- * cryptographic operations on capability tokens.
+ * Uses Node.js native Ed25519 (OpenSSL) for sign/verify on the authorization
+ * hot path. Hex key and signature encoding stays identical to the previous
+ * @noble/ed25519 helpers so existing tokens remain valid.
+ *
+ * SHA-256 hashing continues to use @noble/hashes.
  *
  * @module @sint/gate-capability-tokens/crypto
  */
 
-import * as ed25519 from "@noble/ed25519";
-import { sha512 } from "@noble/hashes/sha512";
+import {
+  createPrivateKey,
+  createPublicKey,
+  sign as nodeSign,
+  verify as nodeVerify,
+  randomBytes,
+  type KeyObject,
+} from "node:crypto";
 import { sha256 } from "@noble/hashes/sha2";
-import { bytesToHex, hexToBytes } from "@noble/hashes/utils";
+import { bytesToHex } from "@noble/hashes/utils";
 import type { Ed25519PublicKey, Ed25519Signature, SHA256 } from "@pshkv/core";
 
-// Configure ed25519 to use sha512
-ed25519.etc.sha512Sync = (...m: Uint8Array[]) => {
-  const h = sha512.create();
-  for (const msg of m) h.update(msg);
-  return h.digest();
-};
+const PKCS8_PREFIX = Buffer.from("302e020100300506032b657004220420", "hex");
+const SPKI_PREFIX = Buffer.from("302a300506032b6570032100", "hex");
+const HEX_RE = /^[0-9a-fA-F]+$/;
+const PUBLIC_KEY_CACHE_LIMIT = 1024;
+const publicKeyCache = new Map<string, KeyObject>();
+
+function decodeFixedHex(hex: string, byteLength: number): Buffer | undefined {
+  if (hex.length !== byteLength * 2 || !HEX_RE.test(hex)) return undefined;
+  return Buffer.from(hex, "hex");
+}
+
+function privateKeyFromSeed(seed: Buffer): KeyObject {
+  return createPrivateKey({
+    key: Buffer.concat([PKCS8_PREFIX, seed]),
+    format: "der",
+    type: "pkcs8",
+  });
+}
+
+function publicKeyFromRaw(raw: Buffer): KeyObject {
+  const cacheKey = raw.toString("hex");
+  const cached = publicKeyCache.get(cacheKey);
+  if (cached) return cached;
+  const key = createPublicKey({
+    key: Buffer.concat([SPKI_PREFIX, raw]),
+    format: "der",
+    type: "spki",
+  });
+  if (publicKeyCache.size >= PUBLIC_KEY_CACHE_LIMIT) {
+    const oldest = publicKeyCache.keys().next().value;
+    if (oldest !== undefined) publicKeyCache.delete(oldest);
+  }
+  publicKeyCache.set(cacheKey, key);
+  return key;
+}
+
+function rawPublicKeyFromPrivate(privateKey: KeyObject): Buffer {
+  const spki = createPublicKey(privateKey).export({ type: "spki", format: "der" });
+  return spki.subarray(spki.length - 32);
+}
 
 /**
  * Generate a new Ed25519 keypair.
+ *
+ * Private keys are 32-byte seeds encoded as hex, matching the historical
+ * @noble/ed25519 `randomPrivateKey()` format.
  *
  * @example
  * ```ts
@@ -32,11 +78,11 @@ export function generateKeypair(): {
   publicKey: Ed25519PublicKey;
   privateKey: string;
 } {
-  const privateKeyBytes = ed25519.utils.randomPrivateKey();
-  const publicKeyBytes = ed25519.getPublicKey(privateKeyBytes);
+  const seed = randomBytes(32);
+  const publicKeyBytes = rawPublicKeyFromPrivate(privateKeyFromSeed(seed));
   return {
-    publicKey: bytesToHex(publicKeyBytes),
-    privateKey: bytesToHex(privateKeyBytes),
+    publicKey: publicKeyBytes.toString("hex"),
+    privateKey: seed.toString("hex"),
   };
 }
 
@@ -50,10 +96,12 @@ export function generateKeypair(): {
  * ```
  */
 export function sign(privateKeyHex: string, message: string): Ed25519Signature {
-  const messageBytes = new TextEncoder().encode(message);
-  const privateKeyBytes = hexToBytes(privateKeyHex);
-  const signatureBytes = ed25519.sign(messageBytes, privateKeyBytes);
-  return bytesToHex(signatureBytes);
+  const seed = decodeFixedHex(privateKeyHex, 32);
+  if (!seed) {
+    throw new Error("Invalid Ed25519 private key");
+  }
+  const signatureBytes = nodeSign(null, Buffer.from(message, "utf8"), privateKeyFromSeed(seed));
+  return signatureBytes.toString("hex");
 }
 
 /**
@@ -71,10 +119,15 @@ export function verify(
   message: string,
 ): boolean {
   try {
-    const messageBytes = new TextEncoder().encode(message);
-    const publicKeyBytes = hexToBytes(publicKeyHex);
-    const signatureBytes = hexToBytes(signatureHex);
-    return ed25519.verify(signatureBytes, messageBytes, publicKeyBytes);
+    const publicKeyBytes = decodeFixedHex(publicKeyHex, 32);
+    const signatureBytes = decodeFixedHex(signatureHex, 64);
+    if (!publicKeyBytes || !signatureBytes) return false;
+    return nodeVerify(
+      null,
+      Buffer.from(message, "utf8"),
+      publicKeyFromRaw(publicKeyBytes),
+      signatureBytes,
+    );
   } catch {
     return false;
   }
@@ -97,7 +150,9 @@ export function hashSha256(data: string): SHA256 {
  * Derive the public key from a private key.
  */
 export function getPublicKey(privateKeyHex: string): Ed25519PublicKey {
-  const privateKeyBytes = hexToBytes(privateKeyHex);
-  const publicKeyBytes = ed25519.getPublicKey(privateKeyBytes);
-  return bytesToHex(publicKeyBytes);
+  const seed = decodeFixedHex(privateKeyHex, 32);
+  if (!seed) {
+    throw new Error("Invalid Ed25519 private key");
+  }
+  return rawPublicKeyFromPrivate(privateKeyFromSeed(seed)).toString("hex");
 }

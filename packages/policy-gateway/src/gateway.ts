@@ -614,6 +614,10 @@ export class PolicyGateway {
   private readonly mcpComboHistory = new Map<string, TimedComboAction[]>();
   private readonly comboRetentionMs = Math.max(...DEFAULT_FORBIDDEN_COMBOS.map(combo => combo.windowMs));
 
+  private readonly defaultHumanAuthorityPolicy: DefaultHumanAuthorityPolicy;
+  private readonly defaultDeploymentEnvelopePolicy: DefaultDeploymentEnvelopePolicy;
+  private readonly defaultManufacturingExecutionPolicy: DefaultManufacturingExecutionPolicy;
+
   constructor(config: PolicyGatewayConfig) {
     if (config.requireTrustedIssuers && (!config.trustedIssuers || config.trustedIssuers.length === 0)) {
       throw new Error("PolicyGateway: requireTrustedIssuers is enabled but trustedIssuers is missing or empty");
@@ -624,6 +628,12 @@ export class PolicyGateway {
           spatialCorridorVerifier: staticCorridorVerifierFromCatalog(config.spatialCorridorCatalog),
         }
       : config;
+    this.defaultHumanAuthorityPolicy = new DefaultHumanAuthorityPolicy(this.config.resolveHumanAuthorityProof);
+    this.defaultDeploymentEnvelopePolicy = new DefaultDeploymentEnvelopePolicy(this.config.resolveDeploymentEvidence);
+    this.defaultManufacturingExecutionPolicy = new DefaultManufacturingExecutionPolicy(
+      this.config.resolveDeploymentEvidence,
+      this.config.resolveInspectionReceipt,
+    );
   }
 
   /**
@@ -720,7 +730,7 @@ export class PolicyGateway {
     const parsed = sintRequestSchema.safeParse(request);
     const baseline = parsed.success ? assignTier(parsed.data as SintRequest).approvalTier : ApprovalTier.T3_COMMIT;
     const failures = new PluginFailureScope(request, this.config, baseline);
-    const decision = await Promise.resolve().then(() => this.evaluateRequest(request, failures)).then(
+    const decision = await Promise.resolve().then(() => this.evaluateRequest(request, failures, parsed.success)).then(
       value => value,
       () => failures.unexpected(),
     );
@@ -736,14 +746,20 @@ export class PolicyGateway {
     );
   }
 
-  private async evaluateRequest(request: SintRequest, failures: PluginFailureScope): Promise<PolicyDecision> {
+  private async evaluateRequest(
+    request: SintRequest,
+    failures: PluginFailureScope,
+    alreadyParsed = false,
+  ): Promise<PolicyDecision> {
     const timestamp = nowISO8601();
     const requestId = request.requestId;
 
     // 1. Validate request schema
-    const parsed = sintRequestSchema.safeParse(request);
-    if (!parsed.success) {
-      return this.deny(requestId, timestamp, "MALFORMED_REQUEST", "Request failed schema validation");
+    if (!alreadyParsed) {
+      const parsed = sintRequestSchema.safeParse(request);
+      if (!parsed.success) {
+        return this.deny(requestId, timestamp, "MALFORMED_REQUEST", "Request failed schema validation");
+      }
     }
 
     if (request.executionContext?.hardwareSafety?.estopState === "triggered") {
@@ -929,40 +945,48 @@ export class PolicyGateway {
     // 4a-human. Human authority proof gate.
     // Tokens can require a bound human proof before any other policy logic runs.
     // This gate is fail-closed and uses the built-in policy evaluator by default.
-    const humanAuthorityPolicy = this.config.humanAuthorityPolicy ?? new DefaultHumanAuthorityPolicy(this.config.resolveHumanAuthorityProof);
-    const humanAuthorityFailure = await failures.check("humanAuthority.evaluate", () => humanAuthorityPolicy.evaluate(
-        request,
-        token,
-        { requestId, timestamp },
-      ), humanDecision => {
-      if (humanDecision) {
-        failures.emit("policy.evaluated", request.agentId, request.tokenId, {
-          decision: humanDecision.action,
-          tier: humanDecision.assignedTier,
-          risk: humanDecision.assignedRisk,
-          source: "human_authority_policy",
-          policyViolated: humanDecision.denial?.policyViolated,
-        });
-        return humanDecision;
-      }
-    });
-    if (humanAuthorityFailure) return humanAuthorityFailure;
+    // Skip the default evaluator when the token carries no human-authority
+    // requirements; a configured plugin still runs on every request.
+    if (this.config.humanAuthorityPolicy || token.humanAuthorityRequirements) {
+      const humanAuthorityPolicy = this.config.humanAuthorityPolicy ?? this.defaultHumanAuthorityPolicy;
+      const humanAuthorityFailure = await failures.check("humanAuthority.evaluate", () => humanAuthorityPolicy.evaluate(
+          request,
+          token,
+          { requestId, timestamp },
+        ), humanDecision => {
+        if (humanDecision) {
+          failures.emit("policy.evaluated", request.agentId, request.tokenId, {
+            decision: humanDecision.action,
+            tier: humanDecision.assignedTier,
+            risk: humanDecision.assignedRisk,
+            source: "human_authority_policy",
+            policyViolated: humanDecision.denial?.policyViolated,
+          });
+          return humanDecision;
+        }
+      });
+      if (humanAuthorityFailure) return humanAuthorityFailure;
+    }
 
     // 4a-deploy. Shared deployment envelope checks.
     // This layer enforces freshness and context-binding for deployment packs
     // before vertical-specific policies run.
-    const deploymentEnvelopePolicy =
-      this.config.deploymentEnvelopePolicy ?? new DefaultDeploymentEnvelopePolicy(this.config.resolveDeploymentEvidence);
-    const deploymentFailure = await failures.check("deploymentEnvelope.evaluate", () =>
-      deploymentEnvelopePolicy.evaluate(request, token, { requestId, timestamp }), decision => decision);
-    if (deploymentFailure) return deploymentFailure;
+    if (this.config.deploymentEnvelopePolicy || token.deploymentEnvelope) {
+      const deploymentEnvelopePolicy =
+        this.config.deploymentEnvelopePolicy ?? this.defaultDeploymentEnvelopePolicy;
+      const deploymentFailure = await failures.check("deploymentEnvelope.evaluate", () =>
+        deploymentEnvelopePolicy.evaluate(request, token, { requestId, timestamp }), decision => decision);
+      if (deploymentFailure) return deploymentFailure;
+    }
 
     // Shared evidence requirements also apply to manufacturing envelopes.
-    const manufacturingExecutionPolicy = this.config.manufacturingExecutionPolicy
-      ?? new DefaultManufacturingExecutionPolicy(this.config.resolveDeploymentEvidence, this.config.resolveInspectionReceipt);
-    const manufacturingFailure = await failures.check("manufacturingExecution.evaluate", () =>
-      manufacturingExecutionPolicy.evaluate(request, token, { requestId, timestamp }), decision => decision);
-    if (manufacturingFailure) return manufacturingFailure;
+    if (this.config.manufacturingExecutionPolicy || token.manufacturingEnvelope) {
+      const manufacturingExecutionPolicy = this.config.manufacturingExecutionPolicy
+        ?? this.defaultManufacturingExecutionPolicy;
+      const manufacturingFailure = await failures.check("manufacturingExecution.evaluate", () =>
+        manufacturingExecutionPolicy.evaluate(request, token, { requestId, timestamp }), decision => decision);
+      if (manufacturingFailure) return manufacturingFailure;
+    }
 
     // 4a-spatial. Deployment-profile spatial integrity policy.
     // Token execution envelopes handle per-token spatial proof. This hook
