@@ -44,6 +44,7 @@ export default defineConfig({
           { text: "Gateway Production Hardening", link: "/guides/gateway-production-hardening" },
           { text: "Operator Decision Metrics", link: "/guides/operator-metrics" },
           { text: "Gateway Transport Hardening", link: "/guides/gateway-transport-hardening" },
+          { text: "HSM Token Signing", link: "/guides/hsm-token-signing" },
           { text: "Production Slice Verification", link: "/guides/production-slice-verification" },
           { text: "WebSocket Approvals", link: "/guides/websocket-approvals" },
           { text: "Gazebo ROS2 Validation", link: "/guides/gazebo-ros2-validation" },

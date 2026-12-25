@@ -6,7 +6,11 @@
 
 import { describe, it, expect, beforeEach } from "vitest";
 import { LedgerWriter } from "../src/writer.js";
-import { generateProofReceipt, verifyProofReceipt } from "../src/proof-receipt.js";
+import {
+  generateProofReceipt,
+  generateProofReceiptAsync,
+  verifyProofReceipt,
+} from "../src/proof-receipt.js";
 import { generateKeypair, sign, verify } from "@pshkv/gate-capability-tokens";
 import { canonicalJsonStringify } from "@pshkv/core";
 
@@ -215,5 +219,25 @@ describe("verifyProofReceipt", () => {
       (pubKey, sig, data) => verify(pubKey, sig, data),
     );
     expect(isValid).toBe(false);
+  });
+
+  it("signs a receipt through an async HSM-style signer", async () => {
+    const writer = new LedgerWriter();
+    const event = writer.append({
+      eventType: "policy.evaluated",
+      agentId: "a".repeat(64),
+      payload: { decision: "allow" },
+    });
+
+    const receipt = await generateProofReceiptAsync(
+      event,
+      writer.getAll(),
+      authority.publicKey,
+      async (data) => sign(authority.privateKey, data),
+    );
+
+    expect(
+      verifyProofReceipt(receipt, (pubKey, sig, data) => verify(pubKey, sig, data)),
+    ).toBe(true);
   });
 });

@@ -20,10 +20,13 @@ export type {
 } from "./crypto-profile.js";
 export {
   issueCapabilityToken,
+  issueCapabilityTokenWithSigner,
   computeSigningPayload,
   computePostQuantumSigningPayload,
 } from "./issuer.js";
 export type { CapabilityTokenIssuanceOptions } from "./issuer.js";
+export { createLocalTokenSigner } from "./token-signer.js";
+export type { TokenSigner } from "./token-signer.js";
 export type { SintCapabilityToken as CapabilityToken } from "@pshkv/core";
 export {
   validateCapabilityToken,
@@ -37,7 +40,10 @@ export {
   isPointInPolygon,
 } from "./validator.js";
 export type { PhysicalActionContext, ModelRuntimeContext } from "./validator.js";
-export { delegateCapabilityToken } from "./delegator.js";
+export {
+  delegateCapabilityToken,
+  delegateCapabilityTokenWithSigner,
+} from "./delegator.js";
 export type { DelegationParams, DelegationCryptoOptions } from "./delegator.js";
 export { RevocationStore } from "./revocation.js";
 export type { RevocationRecord } from "./revocation.js";

@@ -23,6 +23,10 @@ SINT_SIMULATION_SIGNERS=<64-hex-simulator-public-key>
 SINT_RATE_LIMIT=100
 ```
 
+Issuer private keys for capability tokens should not live in process memory
+in production. Wire an HSM, PKCS#11 token, or Cloud KMS signer as described
+in [HSM token signing](./hsm-token-signing.md).
+
 Production startup fails if any required value is missing or insecure.
 The configured simulator keys must belong to a separately operated simulation
 service. A signed receipt lets the request continue through policy and human

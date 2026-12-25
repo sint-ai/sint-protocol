@@ -34,6 +34,7 @@ pnpm --filter @sint/gateway-server dev
 apps/gateway-server/     → Hono HTTP API (port 3000)
 packages/core/           → Shared types, Zod schemas, tier constants
 packages/capability-tokens/ → Ed25519 token issuance, delegation, validation
+packages/hsm-signer/ → HSM / PKCS#11 / KMS token signing adapters
 packages/policy-gateway/ → THE choke point: tier assignment, constraints, combos
 packages/evidence-ledger/ → SHA-256 hash-chained audit log
 packages/bridge-mcp/    → MCP tool call → SINT request mapping
