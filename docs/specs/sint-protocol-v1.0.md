@@ -485,6 +485,10 @@ Every conformant bridge implementation must:
 4. **Emit a safety halt** on `safe-stop` fallback from a timed-out escalation.
 5. **Track `BridgeAdapterState`** — maintain `UNREGISTERED → PENDING_AUTH → AUTHORIZED → ACTIVE → SUSPENDED` state machine per resource.
 
+### 8.5 Custom Bridge Adapter Plugins
+
+Third-party adapters register through `@pshkv/bridge-plugin`. The host validates the plugin manifest, loads lifecycle hooks, and dispatches native calls through `BridgeAdapterPluginRuntime`. That runtime maps the call, enforces the declared resource scheme and actions, and submits the resulting `SintRequest` to `PolicyGateway.intercept()`. Adapter `execute()` runs only after `allow` or `transform`. Invalid manifests, scheme conflicts, timeouts, and unhandled adapter errors fail closed. See the [custom bridge adapter plugin guide](../guides/custom-bridge-adapter-plugins.md).
+
 ---
 
 ## 9. CSML Formula

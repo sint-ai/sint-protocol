@@ -46,6 +46,7 @@ packages/policy-gateway/    → THE choke point: tiers, constraints, rate limiti
 packages/evidence-ledger/   → SHA-256 hash-chained append-only audit log
 packages/execution-broker/  → Proof-carrying, single-dispatch execution boundary
 packages/bridge-*/          → Protocol adapters (MCP, ROS2, A2A, IoT, OPC-UA, MAVLink, ...)
+packages/bridge-plugin/     → Custom bridge adapter plugin contract, registry, and runtime
 packages/engine-*/          → AI execution layer (System1, System2, HAL, capsule sandbox)
 packages/avatar/            → Behavioral identity profiles, CSML-driven tier escalation
 packages/persistence/       → Storage interfaces + in-memory implementations
@@ -106,6 +107,7 @@ Several agents may work on this repo concurrently. Follow these rules:
 If you're asked to:
 
 - **Add a new bridge** → create `packages/bridge-<name>/`, follow `packages/bridge-iot/` as template. Register in `apps/gateway-server/src/routes/`.
+- **Add a custom/out-of-tree bridge adapter** → implement `@pshkv/bridge-plugin` (`packages/bridge-plugin/`) and follow `docs/guides/custom-bridge-adapter-plugins.md`.
 - **Add a security plugin** → see `packages/policy-gateway/src/goal-hijack.ts` as template. Plugins implement `PolicyPlugin` and are registered via `PolicyGateway` constructor.
 - **Add conformance tests** → see `packages/conformance-tests/src/` for patterns. Every new security invariant should have a conformance test.
 - **Add an API route** → see `apps/gateway-server/src/routes/` for patterns. Routes use Hono; all requests go through `PolicyGateway.intercept()`.

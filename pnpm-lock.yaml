@@ -675,6 +675,31 @@ importers:
         specifier: 4.1.12
         version: 4.1.12(@types/node@22.19.15)(jsdom@27.4.0(@noble/hashes@1.8.0))(vite@6.4.6(@types/node@22.19.15)(tsx@4.23.16))
 
+  packages/bridge-plugin:
+    dependencies:
+      '@pshkv/core':
+        specifier: workspace:*
+        version: link:../core
+      '@pshkv/gate-capability-tokens':
+        specifier: workspace:*
+        version: link:../capability-tokens
+      zod:
+        specifier: 4.6.6
+        version: 4.6.6
+    devDependencies:
+      '@pshkv/gate-evidence-ledger':
+        specifier: workspace:*
+        version: link:../evidence-ledger
+      '@pshkv/gate-policy-gateway':
+        specifier: workspace:*
+        version: link:../policy-gateway
+      typescript:
+        specifier: ^5.7.0
+        version: 5.9.3
+      vitest:
+        specifier: 4.1.12
+        version: 4.1.12(@types/node@22.19.15)(jsdom@27.4.0(@noble/hashes@1.8.0))(vite@6.4.6(@types/node@22.19.15)(tsx@4.23.16))
+
   packages/bridge-ros2:
     dependencies:
       '@pshkv/core':
@@ -795,6 +820,9 @@ importers:
       '@pshkv/bridge-openpi':
         specifier: workspace:*
         version: link:../bridge-openpi
+      '@pshkv/bridge-plugin':
+        specifier: workspace:*
+        version: link:../bridge-plugin
       '@pshkv/bridge-ros2':
         specifier: workspace:*
         version: link:../bridge-ros2
