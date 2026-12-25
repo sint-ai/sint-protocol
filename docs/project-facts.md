@@ -7,15 +7,15 @@ corresponding command.
 
 ## Current inventory
 
-Verified against the integrated predictive-execution branch on 24 October 2026:
+Verified against the workspace inventory on 25 December 2026:
 
 | Measure | Count | Reproduction command |
 |---|---:|---|
-| pnpm workspace projects (excluding the repository root) | 56 | `pnpm -r list --depth -1 --json` |
-| packages under `packages/` | 43 | filter the workspace result for `/packages/` |
-| protocol bridge packages under `packages/bridge-*` | 17 | filter the workspace result for `/packages/bridge-` |
+| pnpm workspace projects (excluding the repository root) | 57 | `pnpm -r list --depth -1 --json` |
+| packages under `packages/` | 44 | filter the workspace result for `/packages/` |
+| protocol bridge packages under `packages/bridge-*` | 18 | filter the workspace result for `/packages/bridge-` |
 
-The bridge count includes `bridge-mqtt`. The SEP-1763
+The bridge count includes `bridge-mqtt` and `bridge-plugin`. The SEP-1763
 `sint-pdp-interceptor` reference implementation is not counted as a protocol
 bridge.
 

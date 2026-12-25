@@ -37,6 +37,7 @@
     "@pshkv/bridge-economy": "workspace:*",
     "@pshkv/bridge-a2a": "workspace:*",
     "@pshkv/bridge-iot": "workspace:*",
+    "@pshkv/bridge-plugin": "workspace:*",
     "@pshkv/bridge-openpi": "workspace:*",
     "@pshkv/demonstration-provenance": "workspace:*",
     "@pshkv/autonomy-supervisor": "workspace:*",

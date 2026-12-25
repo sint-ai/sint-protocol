@@ -38,6 +38,7 @@ packages/policy-gateway/ → THE choke point: tier assignment, constraints, comb
 packages/evidence-ledger/ → SHA-256 hash-chained audit log
 packages/bridge-mcp/    → MCP tool call → SINT request mapping
 packages/bridge-ros2/   → ROS 2 topic/service → SINT request mapping
+packages/bridge-plugin/ → Custom bridge adapter plugin contract, registry, and runtime
 packages/persistence/   → Storage interfaces + in-memory implementations
 packages/conformance-tests/ → Security regression suite (must pass on every PR)
 ```
