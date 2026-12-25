@@ -1,0 +1,81 @@
+{
+  "generatedAt": "2026-12-25T01:31:47.229Z",
+  "commit": "577daa4990fe32cfc37c2e1cdb95be0e830cb8fa",
+  "command": "pnpm licenses list --json",
+  "exitCode": 0,
+  "packageCountsByLicense": {
+    "MIT": 374,
+    "MIT-0": 2,
+    "CC0-1.0": 2,
+    "ISC": 17,
+    "Apache-2.0": 7,
+    "CC-BY-4.0": 1,
+    "BSD-2-Clause": 3,
+    "BSD-3-Clause": 5,
+    "BlueOak-1.0.0": 1,
+    "BSD": 1,
+    "0BSD": 1
+  },
+  "nonMitPackages": {
+    "MIT-0": [
+      "@csstools/color-helpers",
+      "@csstools/css-syntax-patches-for-csstree"
+    ],
+    "CC0-1.0": [
+      "@iconify-json/simple-icons",
+      "mdn-data"
+    ],
+    "ISC": [
+      "@ungap/structured-clone",
+      "electron-to-chromium",
+      "inherits",
+      "isexe",
+      "lru-cache",
+      "once",
+      "pg-int8",
+      "picocolors",
+      "saxes",
+      "semver",
+      "setprototypeof",
+      "siginfo",
+      "split2",
+      "which",
+      "wrappy",
+      "yallist",
+      "zod-to-json-schema"
+    ],
+    "Apache-2.0": [
+      "aria-query",
+      "baseline-browser-mapping",
+      "cluster-key-slot",
+      "denque",
+      "expect-type",
+      "typescript",
+      "xml-name-validator"
+    ],
+    "CC-BY-4.0": [
+      "caniuse-lite"
+    ],
+    "BSD-2-Clause": [
+      "entities",
+      "json-schema-typed",
+      "webidl-conversions"
+    ],
+    "BSD-3-Clause": [
+      "fast-uri",
+      "ieee754",
+      "qs",
+      "source-map-js",
+      "tough-cookie"
+    ],
+    "BlueOak-1.0.0": [
+      "lru-cache"
+    ],
+    "BSD": [
+      "speakingurl"
+    ],
+    "0BSD": [
+      "tslib"
+    ]
+  }
+}

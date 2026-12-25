@@ -89,7 +89,8 @@ It issues a token, signs a read request, checks PostgreSQL evidence, verifies
 a proof after a cold restart, revokes the token and checks denial after a
 second restart with stale Redis data. No tool is dispatched.
 
-See the [rehearsal results](../reports/gateway-http-restart-2026-12-24.md)
+See the [2026-12-24 rehearsal results](../reports/gateway-http-restart-2026-12-24.md),
+the [RC repeat](../reports/gateway-http-restart-2026-12-25.md),
 and [operator recovery guidance](./gateway-production-hardening.md#ledger-recovery).
 
 ## Out Of Scope

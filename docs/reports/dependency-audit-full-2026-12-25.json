@@ -1,0 +1,12 @@
+{
+  "generatedAt": "2026-12-25T01:31:47.229Z",
+  "commit": "577daa4990fe32cfc37c2e1cdb95be0e830cb8fa",
+  "lockfile": "pnpm-lock.yaml",
+  "lockfileSha256": "d86dd3d65a182710ebeebd312b80c1ec25924ae9a71383c072476ae7c1ddb46e",
+  "command": "pnpm audit --json",
+  "exitCode": 0,
+  "parseable": true,
+  "stdout": "{\n  \"actions\": [],\n  \"advisories\": {},\n  \"muted\": [],\n  \"metadata\": {\n    \"vulnerabilities\": {\n      \"info\": 0,\n      \"low\": 0,\n      \"moderate\": 0,\n      \"high\": 0,\n      \"critical\": 0\n    },\n    \"dependencies\": 571,\n    \"devDependencies\": 0,\n    \"optionalDependencies\": 0,\n    \"totalDependencies\": 571\n  }\n}\n",
+  "stderr": "",
+  "humanReadable": "No known vulnerabilities found\n"
+}

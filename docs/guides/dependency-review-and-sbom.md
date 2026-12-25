@@ -25,6 +25,10 @@ hash before using it for a release.
 Run `pnpm audit` separately to include build and test dependencies. The
 production report excludes these packages. On 2026-12-24 the production
 audit went from 25 findings to zero and the full audit from 36 to zero.
+The [RC repeat](../reports/dependency-audit-rc-2026-12-25.md) on 2026-12-25
+UTC against lockfile SHA-256
+`d86dd3d65a182710ebeebd312b80c1ec25924ae9a71383c072476ae7c1ddb46e`
+again returned zero known vulnerabilities for both audits.
 The updated toolchain was tested with Node 22.23.1 and pnpm 9.15.0.
 Use Node 22.12 or later on the Node 22 line for the jsdom 27 test environment.
 
@@ -55,7 +59,9 @@ explicit remediation trail when findings exist.
 Most recent generated artifacts:
 
 - `docs/reports/dependency-review-latest.md`
-- `docs/reports/dependency-audit-2026-12-24.json`
+- `docs/reports/dependency-audit-2026-12-25.json`
+- `docs/reports/dependency-audit-full-2026-12-25.json`
+- `docs/reports/dependency-audit-rc-2026-12-25.md`
 
 Historical high-severity remediation tracker:
 

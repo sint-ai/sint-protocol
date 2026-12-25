@@ -48,7 +48,8 @@ The [December Gazebo bench](./adapter-simulator-support-matrix.md#gazebo-harmoni
 (#484, `0f68ed2b`, merge `5f40b6d9`) exercises a fixed world and returns an
 unsigned trace. Its pick-and-place case cannot supply the factory simulation
 receipt. The [gateway restart report](./gateway-http-restart-2026-12-24.md)
-(#485) exercises a signed read and revocation across restarts.
+(#485) exercises a signed read and revocation across restarts. The
+[RC repeat](./gateway-http-restart-2026-12-25.md) passed at `577daa49`.
 
 ### External validation and pilot
 
