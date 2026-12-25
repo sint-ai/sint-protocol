@@ -1,0 +1,353 @@
+{
+  "generatedAt": "2026-12-25T11:02:17.718Z",
+  "environment": {
+    "generatedAt": "2026-12-25T11:02:17.718Z",
+    "gitSha": "cf687407212c14ae95a7cc68c09d36db7513f1f3",
+    "hostname": "cursor",
+    "platform": "Linux 6.12.120+ x64",
+    "cpuModel": "Intel(R) Xeon(R) Processor",
+    "cpuCount": 4,
+    "totalMemoryBytes": 16780632064,
+    "nodeVersion": "v22.24.0",
+    "pid": 7182
+  },
+  "latency": {
+    "benchmark": "decision-latency",
+    "environment": {
+      "generatedAt": "2026-12-25T11:02:08.246Z",
+      "gitSha": "cf687407212c14ae95a7cc68c09d36db7513f1f3",
+      "hostname": "cursor",
+      "platform": "Linux 6.12.120+ x64",
+      "cpuModel": "Intel(R) Xeon(R) Processor",
+      "cpuCount": 4,
+      "totalMemoryBytes": 16780632064,
+      "nodeVersion": "v22.24.0",
+      "pid": 7189
+    },
+    "parameters": {
+      "iterations": 8000,
+      "warmup": 1000,
+      "targetP99Ms": 1
+    },
+    "latency": {
+      "t0Allow": {
+        "count": 8000,
+        "minMs": 0.1587,
+        "maxMs": 1.2783,
+        "meanMs": 0.1882,
+        "p50Ms": 0.1746,
+        "p95Ms": 0.2386,
+        "p99Ms": 0.3393,
+        "p999Ms": 0.9759
+      },
+      "t1RateLimit": {
+        "count": 8000,
+        "minMs": 0.165,
+        "maxMs": 1.1283,
+        "meanMs": 0.1872,
+        "p50Ms": 0.1773,
+        "p95Ms": 0.2148,
+        "p99Ms": 0.3251,
+        "p999Ms": 1.0555
+      },
+      "deny": {
+        "count": 8000,
+        "minMs": 0.1361,
+        "maxMs": 1.384,
+        "meanMs": 0.1505,
+        "p50Ms": 0.1432,
+        "p95Ms": 0.1674,
+        "p99Ms": 0.2421,
+        "p999Ms": 1.2713
+      },
+      "revoke": {
+        "count": 8000,
+        "minMs": 0.0227,
+        "maxMs": 0.9791,
+        "meanMs": 0.0272,
+        "p50Ms": 0.0245,
+        "p95Ms": 0.0313,
+        "p99Ms": 0.0458,
+        "p999Ms": 0.7457
+      },
+      "verification": {
+        "count": 8000,
+        "minMs": 0.1128,
+        "maxMs": 1.212,
+        "meanMs": 0.1187,
+        "p50Ms": 0.1158,
+        "p95Ms": 0.1262,
+        "p99Ms": 0.147,
+        "p999Ms": 1.0476
+      }
+    },
+    "breakdown": {
+      "verificationP50Ms": 0.1158,
+      "interceptP50Ms": 0.1746,
+      "evaluationEstimateP50Ms": 0.0588
+    },
+    "target": {
+      "metric": "t0Allow.p99Ms",
+      "thresholdMs": 1,
+      "measuredP99Ms": 0.3393,
+      "met": true
+    }
+  },
+  "load": {
+    "benchmark": "decision-load",
+    "environment": {
+      "generatedAt": "2026-12-25T11:02:17.705Z",
+      "gitSha": "cf687407212c14ae95a7cc68c09d36db7513f1f3",
+      "hostname": "cursor",
+      "platform": "Linux 6.12.120+ x64",
+      "cpuModel": "Intel(R) Xeon(R) Processor",
+      "cpuCount": 4,
+      "totalMemoryBytes": 16780632064,
+      "nodeVersion": "v22.24.0",
+      "pid": 7198
+    },
+    "parameters": {
+      "durationMs": 8000,
+      "warmupMs": 1000,
+      "concurrency": 8,
+      "workers": 4,
+      "mix": {
+        "allow": 0.45,
+        "deny": 0.1,
+        "verify": 0.15,
+        "revoke": 0.1,
+        "rate-limit": 0.1,
+        "budget": 0.1
+      },
+      "targetDecisionsPerSec": 10000
+    },
+    "workers": [
+      {
+        "pid": 7205,
+        "elapsedMs": 8000,
+        "counts": {
+          "attempted": 48968,
+          "succeeded": 48968,
+          "mismatches": 0,
+          "byKind": {
+            "allow": 21891,
+            "deny": 4998,
+            "budget": 4958,
+            "rate-limit": 4764,
+            "revoke": 5013,
+            "verify": 7344
+          }
+        },
+        "decisionsPerSec": 6121,
+        "latency": {
+          "count": 2448,
+          "minMs": 0.5413,
+          "maxMs": 15.2554,
+          "meanMs": 1.1519,
+          "p50Ms": 1.1264,
+          "p95Ms": 1.3597,
+          "p99Ms": 2.0349,
+          "p999Ms": 8.6475
+        },
+        "memory": {
+          "before": {
+            "rssBytes": 83476480,
+            "heapUsedBytes": 21625488,
+            "heapTotalBytes": 31428608,
+            "externalBytes": 2172477,
+            "arrayBuffersBytes": 35043
+          },
+          "measuredBefore": {
+            "rssBytes": 111919104,
+            "heapUsedBytes": 16515024,
+            "heapTotalBytes": 53448704,
+            "externalBytes": 2196581,
+            "arrayBuffersBytes": 42987
+          },
+          "after": {
+            "rssBytes": 111611904,
+            "heapUsedBytes": 16847800,
+            "heapTotalBytes": 53448704,
+            "externalBytes": 2313099,
+            "arrayBuffersBytes": 176009
+          },
+          "heapUsedDeltaBytes": 332776,
+          "rssDeltaBytes": -307200
+        }
+      },
+      {
+        "pid": 7206,
+        "elapsedMs": 8001,
+        "counts": {
+          "attempted": 48888,
+          "succeeded": 48888,
+          "mismatches": 0,
+          "byKind": {
+            "allow": 22044,
+            "deny": 4792,
+            "budget": 4810,
+            "verify": 7459,
+            "rate-limit": 4900,
+            "revoke": 4883
+          }
+        },
+        "decisionsPerSec": 6110.23622047244,
+        "latency": {
+          "count": 2444,
+          "minMs": 0.6095,
+          "maxMs": 6.8761,
+          "meanMs": 1.1463,
+          "p50Ms": 1.1271,
+          "p95Ms": 1.3755,
+          "p99Ms": 2.0135,
+          "p999Ms": 5.4481
+        },
+        "memory": {
+          "before": {
+            "rssBytes": 83230720,
+            "heapUsedBytes": 21647680,
+            "heapTotalBytes": 31428608,
+            "externalBytes": 2172477,
+            "arrayBuffersBytes": 35043
+          },
+          "measuredBefore": {
+            "rssBytes": 111722496,
+            "heapUsedBytes": 16511264,
+            "heapTotalBytes": 53448704,
+            "externalBytes": 2346437,
+            "arrayBuffersBytes": 42987
+          },
+          "after": {
+            "rssBytes": 112545792,
+            "heapUsedBytes": 16848200,
+            "heapTotalBytes": 53448704,
+            "externalBytes": 2313069,
+            "arrayBuffersBytes": 42987
+          },
+          "heapUsedDeltaBytes": 336936,
+          "rssDeltaBytes": 823296
+        }
+      },
+      {
+        "pid": 7207,
+        "elapsedMs": 8001,
+        "counts": {
+          "attempted": 48376,
+          "succeeded": 48376,
+          "mismatches": 0,
+          "byKind": {
+            "rate-limit": 4709,
+            "revoke": 4833,
+            "budget": 4843,
+            "allow": 21794,
+            "verify": 7403,
+            "deny": 4794
+          }
+        },
+        "decisionsPerSec": 6046.244219472566,
+        "latency": {
+          "count": 2418,
+          "minMs": 0.5891,
+          "maxMs": 17.915,
+          "meanMs": 1.1591,
+          "p50Ms": 1.1387,
+          "p95Ms": 1.4123,
+          "p99Ms": 2.021,
+          "p999Ms": 6.5518
+        },
+        "memory": {
+          "before": {
+            "rssBytes": 83378176,
+            "heapUsedBytes": 21644736,
+            "heapTotalBytes": 31428608,
+            "externalBytes": 2172477,
+            "arrayBuffersBytes": 35043
+          },
+          "measuredBefore": {
+            "rssBytes": 111673344,
+            "heapUsedBytes": 16517168,
+            "heapTotalBytes": 53448704,
+            "externalBytes": 2213285,
+            "arrayBuffersBytes": 42987
+          },
+          "after": {
+            "rssBytes": 112484352,
+            "heapUsedBytes": 16852784,
+            "heapTotalBytes": 53448704,
+            "externalBytes": 2229789,
+            "arrayBuffersBytes": 92699
+          },
+          "heapUsedDeltaBytes": 335616,
+          "rssDeltaBytes": 811008
+        }
+      },
+      {
+        "pid": 7213,
+        "elapsedMs": 8000,
+        "counts": {
+          "attempted": 47864,
+          "succeeded": 47864,
+          "mismatches": 0,
+          "byKind": {
+            "allow": 21581,
+            "revoke": 4835,
+            "budget": 4806,
+            "rate-limit": 4732,
+            "deny": 4813,
+            "verify": 7097
+          }
+        },
+        "decisionsPerSec": 5983,
+        "latency": {
+          "count": 2393,
+          "minMs": 0.5939,
+          "maxMs": 7.2691,
+          "meanMs": 1.1601,
+          "p50Ms": 1.1397,
+          "p95Ms": 1.4295,
+          "p99Ms": 2.0501,
+          "p999Ms": 5.5215
+        },
+        "memory": {
+          "before": {
+            "rssBytes": 84418560,
+            "heapUsedBytes": 21691712,
+            "heapTotalBytes": 31428608,
+            "externalBytes": 2172477,
+            "arrayBuffersBytes": 35043
+          },
+          "measuredBefore": {
+            "rssBytes": 112103424,
+            "heapUsedBytes": 16493072,
+            "heapTotalBytes": 53448704,
+            "externalBytes": 2279791,
+            "arrayBuffersBytes": 42987
+          },
+          "after": {
+            "rssBytes": 113082368,
+            "heapUsedBytes": 16838400,
+            "heapTotalBytes": 53448704,
+            "externalBytes": 2279741,
+            "arrayBuffersBytes": 42987
+          },
+          "heapUsedDeltaBytes": 345328,
+          "rssDeltaBytes": 978944
+        }
+      }
+    ],
+    "totals": {
+      "attempted": 194096,
+      "mismatches": 0,
+      "elapsedMs": 8001,
+      "decisionsPerSec": 24260.480439945008,
+      "heapUsedDeltaBytes": 1350656
+    },
+    "target": {
+      "metric": "totals.decisionsPerSec",
+      "threshold": 10000,
+      "measured": 24260.480439945008,
+      "failClosed": true,
+      "met": true
+    }
+  }
+}

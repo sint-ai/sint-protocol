@@ -1,0 +1,82 @@
+{
+  "benchmark": "decision-latency",
+  "environment": {
+    "generatedAt": "2026-12-25T11:02:08.246Z",
+    "gitSha": "cf687407212c14ae95a7cc68c09d36db7513f1f3",
+    "hostname": "cursor",
+    "platform": "Linux 6.12.120+ x64",
+    "cpuModel": "Intel(R) Xeon(R) Processor",
+    "cpuCount": 4,
+    "totalMemoryBytes": 16780632064,
+    "nodeVersion": "v22.24.0",
+    "pid": 7189
+  },
+  "parameters": {
+    "iterations": 8000,
+    "warmup": 1000,
+    "targetP99Ms": 1
+  },
+  "latency": {
+    "t0Allow": {
+      "count": 8000,
+      "minMs": 0.1587,
+      "maxMs": 1.2783,
+      "meanMs": 0.1882,
+      "p50Ms": 0.1746,
+      "p95Ms": 0.2386,
+      "p99Ms": 0.3393,
+      "p999Ms": 0.9759
+    },
+    "t1RateLimit": {
+      "count": 8000,
+      "minMs": 0.165,
+      "maxMs": 1.1283,
+      "meanMs": 0.1872,
+      "p50Ms": 0.1773,
+      "p95Ms": 0.2148,
+      "p99Ms": 0.3251,
+      "p999Ms": 1.0555
+    },
+    "deny": {
+      "count": 8000,
+      "minMs": 0.1361,
+      "maxMs": 1.384,
+      "meanMs": 0.1505,
+      "p50Ms": 0.1432,
+      "p95Ms": 0.1674,
+      "p99Ms": 0.2421,
+      "p999Ms": 1.2713
+    },
+    "revoke": {
+      "count": 8000,
+      "minMs": 0.0227,
+      "maxMs": 0.9791,
+      "meanMs": 0.0272,
+      "p50Ms": 0.0245,
+      "p95Ms": 0.0313,
+      "p99Ms": 0.0458,
+      "p999Ms": 0.7457
+    },
+    "verification": {
+      "count": 8000,
+      "minMs": 0.1128,
+      "maxMs": 1.212,
+      "meanMs": 0.1187,
+      "p50Ms": 0.1158,
+      "p95Ms": 0.1262,
+      "p99Ms": 0.147,
+      "p999Ms": 1.0476
+    }
+  },
+  "breakdown": {
+    "verificationP50Ms": 0.1158,
+    "interceptP50Ms": 0.1746,
+    "evaluationEstimateP50Ms": 0.0588
+  },
+  "target": {
+    "metric": "t0Allow.p99Ms",
+    "thresholdMs": 1,
+    "measuredP99Ms": 0.3393,
+    "met": true
+  }
+}

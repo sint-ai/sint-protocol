@@ -1,6 +1,18 @@
 /** Shared resource rule matching for policy enforcement and static MCP scans. */
 import type { TierAssignmentRule } from "../types/policy.js";
 
+const compiledGlobs = new Map<string, RegExp>();
+
+function compiledGlob(pattern: string): RegExp {
+  const cached = compiledGlobs.get(pattern);
+  if (cached) return cached;
+  const regex = new RegExp(
+    "^" + pattern.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*") + "$",
+  );
+  compiledGlobs.set(pattern, regex);
+  return regex;
+}
+
 /**
  * Simple glob matching for resource patterns.
  * Supports:
@@ -27,10 +39,7 @@ function matchesPattern(pattern: string, resource: string): boolean {
 
   // General glob with wildcards — use regex
   if (pattern.includes("*")) {
-    const regex = new RegExp(
-      "^" + pattern.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*") + "$",
-    );
-    return regex.test(resource);
+    return compiledGlob(pattern).test(resource);
   }
 
   return false;
@@ -52,6 +61,9 @@ function decodeResource(resource: string): string {
 
   const prefix = resource.slice(0, schemeIdx + 3);
   const remainder = resource.slice(schemeIdx + 3);
+  if (!remainder.includes("%")) {
+    return resource;
+  }
 
   try {
     return `${prefix}${decodeURIComponent(remainder)}`;
@@ -73,12 +85,18 @@ function matchesRuleResource(pattern: string, resource: string): boolean {
 
   const loweredPattern = pattern.toLowerCase();
   const loweredResource = resource.toLowerCase();
-  if (matchesPattern(loweredPattern, loweredResource)) {
+  if (
+    (loweredPattern !== pattern || loweredResource !== resource) &&
+    matchesPattern(loweredPattern, loweredResource)
+  ) {
     return true;
   }
 
   const loweredDecoded = decoded.toLowerCase();
-  if (loweredDecoded !== loweredResource && matchesPattern(loweredPattern, loweredDecoded)) {
+  if (
+    loweredDecoded !== loweredResource &&
+    matchesPattern(loweredPattern, loweredDecoded)
+  ) {
     return true;
   }
 
