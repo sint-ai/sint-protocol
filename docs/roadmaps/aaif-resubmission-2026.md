@@ -98,7 +98,8 @@ Current baseline:
   HTTP path
 - The [local production-mode rehearsal](../reports/gateway-http-restart-2026-12-24.md)
   verified signed HTTP requests, proof recovery and revocation across two
-  cold restarts. Record a released operator deployment to close this gate.
+  cold restarts. The [RC repeat](../reports/gateway-http-restart-2026-12-25.md)
+  passed at `577daa49`. Record a released operator deployment to close this gate.
 
 ### Gate 4. Conformance And Certification Tooling
 

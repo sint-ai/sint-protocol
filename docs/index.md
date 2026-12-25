@@ -81,7 +81,7 @@ limits, and tamper-evident audit evidence before execution.
 - A2A Agent Card external evidence: [Spec](./specs/a2a-agent-card-external-evidence.md)
 - Persona AI shipyard safety brief: [Community Brief](./community/persona-ai-shipyard-safety-brief.md)
 - NIST submission bundle report: [Report](./reports/nist-submission-bundle.md)
-- Latest security bulletin: [July 2026](./security-bulletins/2026-07.md)
+- Latest security bulletin: [December 2026](./security-bulletins/2026-12.md)
 
 ## Documentation Scope
 

@@ -98,6 +98,13 @@ Status in this checkout:
   environment contract, release checklist, readiness gate, and rollback notes.
 - `docker/compose/prod-lite.yml` starts the gateway in production mode and
   probes `/v1/ready`.
+- The [RC single-writer restart rehearsal](docs/reports/gateway-http-restart-2026-12-25.md)
+  passed locally at `577daa49`. CI still needs to repeat that gate on the
+  release-candidate revision.
+- The [RC dependency audit](docs/reports/dependency-audit-rc-2026-12-25.md)
+  recorded zero known vulnerabilities on both the production and full
+  workspace audits. SPDX license completeness for workspace manifests remains
+  a human review item.
 
 ### 4. Operational Hardening
 
