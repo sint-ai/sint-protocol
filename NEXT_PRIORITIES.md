@@ -103,8 +103,10 @@ Status in this checkout:
   release-candidate revision.
 - The [RC dependency audit](docs/reports/dependency-audit-rc-2026-12-25.md)
   recorded zero known vulnerabilities on both the production and full
-  workspace audits. SPDX license completeness for workspace manifests remains
-  a human review item.
+  workspace audits. The
+  [workspace license and SBOM follow-up](docs/reports/workspace-license-sbom-2026-12-25.md)
+  records Apache-2.0 on all 59 workspace manifests and a regenerated SPDX
+  SBOM with zero license `NOASSERTION` rows.
 
 ### 4. Operational Hardening
 

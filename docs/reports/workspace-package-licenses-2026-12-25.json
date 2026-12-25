@@ -1,0 +1,307 @@
+{
+  "generatedAt": "2026-12-25T10:42:53.442Z",
+  "commit": "e558b2607d483b1b969232084d79436dc47a1add",
+  "manifestCount": 59,
+  "licenseCounts": {
+    "Apache-2.0": 59
+  },
+  "missingLicense": [],
+  "conflictingLicense": [],
+  "packages": [
+    {
+      "path": "apps/badge-server/package.json",
+      "name": "@pshkv/badge-server",
+      "license": "Apache-2.0"
+    },
+    {
+      "path": "apps/dashboard/package.json",
+      "name": "@pshkv/dashboard",
+      "license": "Apache-2.0"
+    },
+    {
+      "path": "apps/gateway-server/package.json",
+      "name": "@pshkv/gateway-server",
+      "license": "Apache-2.0"
+    },
+    {
+      "path": "apps/simulation-server/package.json",
+      "name": "@pshkv/simulation-server",
+      "license": "Apache-2.0"
+    },
+    {
+      "path": "apps/sint-interface/package.json",
+      "name": "@pshkv/interface",
+      "license": "Apache-2.0"
+    },
+    {
+      "path": "apps/sint-mcp/package.json",
+      "name": "sint-mcp",
+      "license": "Apache-2.0"
+    },
+    {
+      "path": "apps/sint-mcp-scanner/package.json",
+      "name": "@pshkv/mcp-scanner",
+      "license": "Apache-2.0"
+    },
+    {
+      "path": "apps/sint-mcp-scanner-standalone/package.json",
+      "name": "sint-scan",
+      "license": "Apache-2.0"
+    },
+    {
+      "path": "apps/sint-scan-standalone/package.json",
+      "name": "sint-scan",
+      "license": "Apache-2.0"
+    },
+    {
+      "path": "apps/sintctl/package.json",
+      "name": "@pshkv/sintctl",
+      "license": "Apache-2.0"
+    },
+    {
+      "path": "capsules/inspection/package.json",
+      "name": "@pshkv/capsule-inspection",
+      "license": "Apache-2.0"
+    },
+    {
+      "path": "capsules/navigation/package.json",
+      "name": "@pshkv/capsule-navigation",
+      "license": "Apache-2.0"
+    },
+    {
+      "path": "capsules/pick-and-place/package.json",
+      "name": "@pshkv/capsule-pick-and-place",
+      "license": "Apache-2.0"
+    },
+    {
+      "path": "examples/notes-server/package.json",
+      "name": "@pshkv/example-notes-server",
+      "license": "Apache-2.0"
+    },
+    {
+      "path": "package.json",
+      "name": "sint-protocol",
+      "license": "Apache-2.0"
+    },
+    {
+      "path": "packages/autonomy-supervisor/package.json",
+      "name": "@pshkv/autonomy-supervisor",
+      "license": "Apache-2.0"
+    },
+    {
+      "path": "packages/avatar/package.json",
+      "name": "@pshkv/avatar",
+      "license": "Apache-2.0"
+    },
+    {
+      "path": "packages/bridge-a2a/package.json",
+      "name": "@pshkv/bridge-a2a",
+      "license": "Apache-2.0"
+    },
+    {
+      "path": "packages/bridge-consumer-media/package.json",
+      "name": "@pshkv/bridge-consumer-media",
+      "license": "Apache-2.0"
+    },
+    {
+      "path": "packages/bridge-economy/package.json",
+      "name": "@pshkv/bridge-economy",
+      "license": "Apache-2.0"
+    },
+    {
+      "path": "packages/bridge-grpc/package.json",
+      "name": "@pshkv/bridge-grpc",
+      "license": "Apache-2.0"
+    },
+    {
+      "path": "packages/bridge-health/package.json",
+      "name": "@pshkv/bridge-health",
+      "license": "Apache-2.0"
+    },
+    {
+      "path": "packages/bridge-homeassistant/package.json",
+      "name": "@pshkv/bridge-homeassistant",
+      "license": "Apache-2.0"
+    },
+    {
+      "path": "packages/bridge-iot/package.json",
+      "name": "@pshkv/bridge-iot",
+      "license": "Apache-2.0"
+    },
+    {
+      "path": "packages/bridge-matter/package.json",
+      "name": "@pshkv/bridge-matter",
+      "license": "Apache-2.0"
+    },
+    {
+      "path": "packages/bridge-mavlink/package.json",
+      "name": "@pshkv/bridge-mavlink",
+      "license": "Apache-2.0"
+    },
+    {
+      "path": "packages/bridge-mcp/package.json",
+      "name": "@pshkv/bridge-mcp",
+      "license": "Apache-2.0"
+    },
+    {
+      "path": "packages/bridge-mqtt/package.json",
+      "name": "@pshkv/bridge-mqtt",
+      "license": "Apache-2.0"
+    },
+    {
+      "path": "packages/bridge-mqtt-sparkplug/package.json",
+      "name": "@pshkv/bridge-mqtt-sparkplug",
+      "license": "Apache-2.0"
+    },
+    {
+      "path": "packages/bridge-opcua/package.json",
+      "name": "@pshkv/bridge-opcua",
+      "license": "Apache-2.0"
+    },
+    {
+      "path": "packages/bridge-open-rmf/package.json",
+      "name": "@pshkv/bridge-open-rmf",
+      "license": "Apache-2.0"
+    },
+    {
+      "path": "packages/bridge-openpi/package.json",
+      "name": "@pshkv/bridge-openpi",
+      "license": "Apache-2.0"
+    },
+    {
+      "path": "packages/bridge-ros2/package.json",
+      "name": "@pshkv/bridge-ros2",
+      "license": "Apache-2.0"
+    },
+    {
+      "path": "packages/bridge-swarm/package.json",
+      "name": "@pshkv/bridge-swarm",
+      "license": "Apache-2.0"
+    },
+    {
+      "path": "packages/capability-tokens/package.json",
+      "name": "@pshkv/gate-capability-tokens",
+      "license": "Apache-2.0"
+    },
+    {
+      "path": "packages/client/package.json",
+      "name": "@pshkv/client",
+      "license": "Apache-2.0"
+    },
+    {
+      "path": "packages/conformance-tests/package.json",
+      "name": "@pshkv/conformance-tests",
+      "license": "Apache-2.0"
+    },
+    {
+      "path": "packages/core/package.json",
+      "name": "@pshkv/core",
+      "license": "Apache-2.0"
+    },
+    {
+      "path": "packages/demonstration-provenance/package.json",
+      "name": "@pshkv/demonstration-provenance",
+      "license": "Apache-2.0"
+    },
+    {
+      "path": "packages/engine-capsule-sandbox/package.json",
+      "name": "@pshkv/engine-capsule-sandbox",
+      "license": "Apache-2.0"
+    },
+    {
+      "path": "packages/engine-effect-simulator/package.json",
+      "name": "@pshkv/engine-effect-simulator",
+      "license": "Apache-2.0"
+    },
+    {
+      "path": "packages/engine-hal/package.json",
+      "name": "@pshkv/engine-hal",
+      "license": "Apache-2.0"
+    },
+    {
+      "path": "packages/engine-system1/package.json",
+      "name": "@pshkv/engine-system1",
+      "license": "Apache-2.0"
+    },
+    {
+      "path": "packages/engine-system2/package.json",
+      "name": "@pshkv/engine-system2",
+      "license": "Apache-2.0"
+    },
+    {
+      "path": "packages/evidence-ledger/package.json",
+      "name": "@pshkv/gate-evidence-ledger",
+      "license": "Apache-2.0"
+    },
+    {
+      "path": "packages/execution-broker/package.json",
+      "name": "@pshkv/execution-broker",
+      "license": "Apache-2.0"
+    },
+    {
+      "path": "packages/integration-langchain/package.json",
+      "name": "@pshkv/integration-langchain",
+      "license": "Apache-2.0"
+    },
+    {
+      "path": "packages/interface-bridge/package.json",
+      "name": "@pshkv/interface-bridge",
+      "license": "Apache-2.0"
+    },
+    {
+      "path": "packages/memory/package.json",
+      "name": "@pshkv/memory",
+      "license": "Apache-2.0"
+    },
+    {
+      "path": "packages/openclaw-adapter/package.json",
+      "name": "@pshkv/openclaw-adapter",
+      "license": "Apache-2.0"
+    },
+    {
+      "path": "packages/os-core/package.json",
+      "name": "@pshkv/os-core",
+      "license": "Apache-2.0"
+    },
+    {
+      "path": "packages/persistence/package.json",
+      "name": "@pshkv/persistence",
+      "license": "Apache-2.0"
+    },
+    {
+      "path": "packages/persistence-postgres/package.json",
+      "name": "@pshkv/persistence-postgres",
+      "license": "Apache-2.0"
+    },
+    {
+      "path": "packages/policy-gateway/package.json",
+      "name": "@pshkv/gate-policy-gateway",
+      "license": "Apache-2.0"
+    },
+    {
+      "path": "packages/predictive-safety-client/package.json",
+      "name": "@pshkv/predictive-safety-client",
+      "license": "Apache-2.0"
+    },
+    {
+      "path": "packages/sint-edge-agent/package.json",
+      "name": "@pshkv/sint-edge-agent",
+      "license": "Apache-2.0"
+    },
+    {
+      "path": "packages/sint-pdp-interceptor/package.json",
+      "name": "@pshkv/sint-pdp-interceptor",
+      "license": "Apache-2.0"
+    },
+    {
+      "path": "packages/token-registry/package.json",
+      "name": "@pshkv/token-registry",
+      "license": "Apache-2.0"
+    },
+    {
+      "path": "sdks/typescript/package.json",
+      "name": "@pshkv/sdk",
+      "license": "Apache-2.0"
+    }
+  ]
+}

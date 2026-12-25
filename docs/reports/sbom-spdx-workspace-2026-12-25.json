@@ -1,0 +1,1146 @@
+{
+  "spdxVersion": "SPDX-2.3",
+  "dataLicense": "CC0-1.0",
+  "SPDXID": "SPDXRef-DOCUMENT",
+  "name": "sint-protocol-workspace",
+  "documentNamespace": "https://sint.ai/sbom/af388fc756daba66d11ad54d7da972420794a9e8fc0bd827ee799632cb59bbc7",
+  "creationInfo": {
+    "created": "2026-12-25T10:42:53.409Z",
+    "creators": [
+      "Tool: scripts/generate-spdx-sbom.mjs"
+    ]
+  },
+  "documentDescribes": [
+    "SPDXRef-Package-1",
+    "SPDXRef-Package-2",
+    "SPDXRef-Package-3",
+    "SPDXRef-Package-4",
+    "SPDXRef-Package-5",
+    "SPDXRef-Package-6",
+    "SPDXRef-Package-7",
+    "SPDXRef-Package-8",
+    "SPDXRef-Package-9",
+    "SPDXRef-Package-10",
+    "SPDXRef-Package-11",
+    "SPDXRef-Package-12",
+    "SPDXRef-Package-13",
+    "SPDXRef-Package-14",
+    "SPDXRef-Package-15",
+    "SPDXRef-Package-16",
+    "SPDXRef-Package-17",
+    "SPDXRef-Package-18",
+    "SPDXRef-Package-19",
+    "SPDXRef-Package-20",
+    "SPDXRef-Package-21",
+    "SPDXRef-Package-22",
+    "SPDXRef-Package-23",
+    "SPDXRef-Package-24",
+    "SPDXRef-Package-25",
+    "SPDXRef-Package-26",
+    "SPDXRef-Package-27",
+    "SPDXRef-Package-28",
+    "SPDXRef-Package-29",
+    "SPDXRef-Package-30",
+    "SPDXRef-Package-31",
+    "SPDXRef-Package-32",
+    "SPDXRef-Package-33",
+    "SPDXRef-Package-34",
+    "SPDXRef-Package-35",
+    "SPDXRef-Package-36",
+    "SPDXRef-Package-37",
+    "SPDXRef-Package-38",
+    "SPDXRef-Package-39",
+    "SPDXRef-Package-40",
+    "SPDXRef-Package-41",
+    "SPDXRef-Package-42",
+    "SPDXRef-Package-43",
+    "SPDXRef-Package-44",
+    "SPDXRef-Package-45",
+    "SPDXRef-Package-46",
+    "SPDXRef-Package-47",
+    "SPDXRef-Package-48",
+    "SPDXRef-Package-49",
+    "SPDXRef-Package-50",
+    "SPDXRef-Package-51",
+    "SPDXRef-Package-52",
+    "SPDXRef-Package-53",
+    "SPDXRef-Package-54",
+    "SPDXRef-Package-55",
+    "SPDXRef-Package-56",
+    "SPDXRef-Package-57",
+    "SPDXRef-Package-58",
+    "SPDXRef-Package-59"
+  ],
+  "packages": [
+    {
+      "SPDXID": "SPDXRef-Package-1",
+      "name": "@pshkv/badge-server",
+      "versionInfo": "0.1.0",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "supplier": "Organization: SINT AI",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40pshkv%2Fbadge-server@0.1.0"
+        }
+      ],
+      "comment": "Workspace manifest: apps/badge-server/package.json"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-2",
+      "name": "@pshkv/dashboard",
+      "versionInfo": "0.1.0",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "supplier": "Organization: SINT AI",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40pshkv%2Fdashboard@0.1.0"
+        }
+      ],
+      "comment": "Workspace manifest: apps/dashboard/package.json"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-3",
+      "name": "@pshkv/gateway-server",
+      "versionInfo": "0.1.0",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "supplier": "Organization: SINT AI",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40pshkv%2Fgateway-server@0.1.0"
+        }
+      ],
+      "comment": "Workspace manifest: apps/gateway-server/package.json"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-4",
+      "name": "@pshkv/simulation-server",
+      "versionInfo": "0.1.0",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "supplier": "Organization: SINT AI",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40pshkv%2Fsimulation-server@0.1.0"
+        }
+      ],
+      "comment": "Workspace manifest: apps/simulation-server/package.json"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-5",
+      "name": "@pshkv/interface",
+      "versionInfo": "0.1.0",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "supplier": "Organization: SINT AI",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40pshkv%2Finterface@0.1.0"
+        }
+      ],
+      "comment": "Workspace manifest: apps/sint-interface/package.json"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-6",
+      "name": "sint-scan",
+      "versionInfo": "0.1.0",
+      "downloadLocation": "https://github.com/sint-ai/sint-protocol",
+      "filesAnalyzed": false,
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "supplier": "Organization: SINT AI",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/sint-scan@0.1.0"
+        }
+      ],
+      "comment": "Workspace manifest: apps/sint-mcp-scanner-standalone/package.json"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-7",
+      "name": "@pshkv/mcp-scanner",
+      "versionInfo": "0.1.0",
+      "downloadLocation": "git+https://github.com/sint-ai/sint-protocol.git",
+      "filesAnalyzed": false,
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "supplier": "Organization: SINT AI",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40pshkv%2Fmcp-scanner@0.1.0"
+        }
+      ],
+      "comment": "Workspace manifest: apps/sint-mcp-scanner/package.json"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-8",
+      "name": "sint-mcp",
+      "versionInfo": "0.1.1",
+      "downloadLocation": "https://github.com/sint-ai/sint-protocol",
+      "filesAnalyzed": false,
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "supplier": "Organization: SINT AI",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/sint-mcp@0.1.1"
+        }
+      ],
+      "comment": "Workspace manifest: apps/sint-mcp/package.json"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-9",
+      "name": "sint-scan",
+      "versionInfo": "0.1.0",
+      "downloadLocation": "https://github.com/sint-ai/sint-protocol",
+      "filesAnalyzed": false,
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "supplier": "Organization: SINT AI",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/sint-scan@0.1.0"
+        }
+      ],
+      "comment": "Workspace manifest: apps/sint-scan-standalone/package.json"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-10",
+      "name": "@pshkv/sintctl",
+      "versionInfo": "0.1.0",
+      "downloadLocation": "git+https://github.com/sint-ai/sint-protocol.git",
+      "filesAnalyzed": false,
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "supplier": "Organization: SINT AI",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40pshkv%2Fsintctl@0.1.0"
+        }
+      ],
+      "comment": "Workspace manifest: apps/sintctl/package.json"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-11",
+      "name": "@pshkv/capsule-inspection",
+      "versionInfo": "1.0.0",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "supplier": "Organization: SINT AI",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40pshkv%2Fcapsule-inspection@1.0.0"
+        }
+      ],
+      "comment": "Workspace manifest: capsules/inspection/package.json"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-12",
+      "name": "@pshkv/capsule-navigation",
+      "versionInfo": "1.0.0",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "supplier": "Organization: SINT AI",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40pshkv%2Fcapsule-navigation@1.0.0"
+        }
+      ],
+      "comment": "Workspace manifest: capsules/navigation/package.json"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-13",
+      "name": "@pshkv/capsule-pick-and-place",
+      "versionInfo": "1.0.0",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "supplier": "Organization: SINT AI",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40pshkv%2Fcapsule-pick-and-place@1.0.0"
+        }
+      ],
+      "comment": "Workspace manifest: capsules/pick-and-place/package.json"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-14",
+      "name": "@pshkv/example-notes-server",
+      "versionInfo": "0.1.0",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "supplier": "Organization: SINT AI",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40pshkv%2Fexample-notes-server@0.1.0"
+        }
+      ],
+      "comment": "Workspace manifest: examples/notes-server/package.json"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-15",
+      "name": "sint-protocol",
+      "versionInfo": "0.1.0",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "supplier": "Organization: SINT AI",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/sint-protocol@0.1.0"
+        }
+      ],
+      "comment": "Workspace manifest: package.json"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-16",
+      "name": "@pshkv/autonomy-supervisor",
+      "versionInfo": "0.1.0",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "supplier": "Organization: SINT AI",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40pshkv%2Fautonomy-supervisor@0.1.0"
+        }
+      ],
+      "comment": "Workspace manifest: packages/autonomy-supervisor/package.json"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-17",
+      "name": "@pshkv/avatar",
+      "versionInfo": "0.1.0",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "supplier": "Organization: SINT AI",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40pshkv%2Favatar@0.1.0"
+        }
+      ],
+      "comment": "Workspace manifest: packages/avatar/package.json"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-18",
+      "name": "@pshkv/bridge-a2a",
+      "versionInfo": "0.1.0",
+      "downloadLocation": "https://github.com/sint-ai/sint-protocol",
+      "filesAnalyzed": false,
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "supplier": "Organization: SINT AI",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40pshkv%2Fbridge-a2a@0.1.0"
+        }
+      ],
+      "comment": "Workspace manifest: packages/bridge-a2a/package.json"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-19",
+      "name": "@pshkv/bridge-consumer-media",
+      "versionInfo": "0.1.0",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "supplier": "Organization: SINT AI",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40pshkv%2Fbridge-consumer-media@0.1.0"
+        }
+      ],
+      "comment": "Workspace manifest: packages/bridge-consumer-media/package.json"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-20",
+      "name": "@pshkv/bridge-economy",
+      "versionInfo": "0.1.0",
+      "downloadLocation": "https://github.com/sint-ai/sint-protocol",
+      "filesAnalyzed": false,
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "supplier": "Organization: SINT AI",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40pshkv%2Fbridge-economy@0.1.0"
+        }
+      ],
+      "comment": "Workspace manifest: packages/bridge-economy/package.json"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-21",
+      "name": "@pshkv/bridge-grpc",
+      "versionInfo": "0.1.0",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "supplier": "Organization: SINT AI",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40pshkv%2Fbridge-grpc@0.1.0"
+        }
+      ],
+      "comment": "Workspace manifest: packages/bridge-grpc/package.json"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-22",
+      "name": "@pshkv/bridge-health",
+      "versionInfo": "0.1.0",
+      "downloadLocation": "https://github.com/sint-ai/sint-protocol",
+      "filesAnalyzed": false,
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "supplier": "Organization: SINT AI",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40pshkv%2Fbridge-health@0.1.0"
+        }
+      ],
+      "comment": "Workspace manifest: packages/bridge-health/package.json"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-23",
+      "name": "@pshkv/bridge-homeassistant",
+      "versionInfo": "0.1.0",
+      "downloadLocation": "https://github.com/sint-ai/sint-protocol",
+      "filesAnalyzed": false,
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "supplier": "Organization: SINT AI",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40pshkv%2Fbridge-homeassistant@0.1.0"
+        }
+      ],
+      "comment": "Workspace manifest: packages/bridge-homeassistant/package.json"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-24",
+      "name": "@pshkv/bridge-iot",
+      "versionInfo": "0.1.0",
+      "downloadLocation": "https://github.com/sint-ai/sint-protocol",
+      "filesAnalyzed": false,
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "supplier": "Organization: SINT AI",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40pshkv%2Fbridge-iot@0.1.0"
+        }
+      ],
+      "comment": "Workspace manifest: packages/bridge-iot/package.json"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-25",
+      "name": "@pshkv/bridge-matter",
+      "versionInfo": "0.1.0",
+      "downloadLocation": "https://github.com/sint-ai/sint-protocol",
+      "filesAnalyzed": false,
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "supplier": "Organization: SINT AI",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40pshkv%2Fbridge-matter@0.1.0"
+        }
+      ],
+      "comment": "Workspace manifest: packages/bridge-matter/package.json"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-26",
+      "name": "@pshkv/bridge-mavlink",
+      "versionInfo": "0.1.0",
+      "downloadLocation": "https://github.com/sint-ai/sint-protocol",
+      "filesAnalyzed": false,
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "supplier": "Organization: SINT AI",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40pshkv%2Fbridge-mavlink@0.1.0"
+        }
+      ],
+      "comment": "Workspace manifest: packages/bridge-mavlink/package.json"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-27",
+      "name": "@pshkv/bridge-mcp",
+      "versionInfo": "0.1.0",
+      "downloadLocation": "https://github.com/sint-ai/sint-protocol",
+      "filesAnalyzed": false,
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "supplier": "Organization: SINT AI",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40pshkv%2Fbridge-mcp@0.1.0"
+        }
+      ],
+      "comment": "Workspace manifest: packages/bridge-mcp/package.json"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-28",
+      "name": "@pshkv/bridge-mqtt-sparkplug",
+      "versionInfo": "0.1.0",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "supplier": "Organization: SINT AI",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40pshkv%2Fbridge-mqtt-sparkplug@0.1.0"
+        }
+      ],
+      "comment": "Workspace manifest: packages/bridge-mqtt-sparkplug/package.json"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-29",
+      "name": "@pshkv/bridge-mqtt",
+      "versionInfo": "0.1.0",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "supplier": "Organization: SINT AI",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40pshkv%2Fbridge-mqtt@0.1.0"
+        }
+      ],
+      "comment": "Workspace manifest: packages/bridge-mqtt/package.json"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-30",
+      "name": "@pshkv/bridge-opcua",
+      "versionInfo": "0.1.0",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "supplier": "Organization: SINT AI",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40pshkv%2Fbridge-opcua@0.1.0"
+        }
+      ],
+      "comment": "Workspace manifest: packages/bridge-opcua/package.json"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-31",
+      "name": "@pshkv/bridge-open-rmf",
+      "versionInfo": "0.1.0",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "supplier": "Organization: SINT AI",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40pshkv%2Fbridge-open-rmf@0.1.0"
+        }
+      ],
+      "comment": "Workspace manifest: packages/bridge-open-rmf/package.json"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-32",
+      "name": "@pshkv/bridge-openpi",
+      "versionInfo": "0.1.0",
+      "downloadLocation": "https://github.com/sint-ai/sint-protocol",
+      "filesAnalyzed": false,
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "supplier": "Organization: SINT AI",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40pshkv%2Fbridge-openpi@0.1.0"
+        }
+      ],
+      "comment": "Workspace manifest: packages/bridge-openpi/package.json"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-33",
+      "name": "@pshkv/bridge-ros2",
+      "versionInfo": "0.1.0",
+      "downloadLocation": "https://github.com/sint-ai/sint-protocol",
+      "filesAnalyzed": false,
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "supplier": "Organization: SINT AI",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40pshkv%2Fbridge-ros2@0.1.0"
+        }
+      ],
+      "comment": "Workspace manifest: packages/bridge-ros2/package.json"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-34",
+      "name": "@pshkv/bridge-swarm",
+      "versionInfo": "0.1.0",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "supplier": "Organization: SINT AI",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40pshkv%2Fbridge-swarm@0.1.0"
+        }
+      ],
+      "comment": "Workspace manifest: packages/bridge-swarm/package.json"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-35",
+      "name": "@pshkv/gate-capability-tokens",
+      "versionInfo": "0.1.0",
+      "downloadLocation": "https://github.com/sint-ai/sint-protocol",
+      "filesAnalyzed": false,
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "supplier": "Organization: SINT AI",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40pshkv%2Fgate-capability-tokens@0.1.0"
+        }
+      ],
+      "comment": "Workspace manifest: packages/capability-tokens/package.json"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-36",
+      "name": "@pshkv/client",
+      "versionInfo": "0.1.0",
+      "downloadLocation": "https://github.com/sint-ai/sint-protocol",
+      "filesAnalyzed": false,
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "supplier": "Organization: SINT AI",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40pshkv%2Fclient@0.1.0"
+        }
+      ],
+      "comment": "Workspace manifest: packages/client/package.json"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-37",
+      "name": "@pshkv/conformance-tests",
+      "versionInfo": "0.1.0",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "supplier": "Organization: SINT AI",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40pshkv%2Fconformance-tests@0.1.0"
+        }
+      ],
+      "comment": "Workspace manifest: packages/conformance-tests/package.json"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-38",
+      "name": "@pshkv/core",
+      "versionInfo": "0.1.0",
+      "downloadLocation": "https://github.com/sint-ai/sint-protocol",
+      "filesAnalyzed": false,
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "supplier": "Organization: SINT AI",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40pshkv%2Fcore@0.1.0"
+        }
+      ],
+      "comment": "Workspace manifest: packages/core/package.json"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-39",
+      "name": "@pshkv/demonstration-provenance",
+      "versionInfo": "0.1.0",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "supplier": "Organization: SINT AI",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40pshkv%2Fdemonstration-provenance@0.1.0"
+        }
+      ],
+      "comment": "Workspace manifest: packages/demonstration-provenance/package.json"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-40",
+      "name": "@pshkv/engine-capsule-sandbox",
+      "versionInfo": "0.1.0",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "supplier": "Organization: SINT AI",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40pshkv%2Fengine-capsule-sandbox@0.1.0"
+        }
+      ],
+      "comment": "Workspace manifest: packages/engine-capsule-sandbox/package.json"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-41",
+      "name": "@pshkv/engine-effect-simulator",
+      "versionInfo": "0.1.0",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "supplier": "Organization: SINT AI",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40pshkv%2Fengine-effect-simulator@0.1.0"
+        }
+      ],
+      "comment": "Workspace manifest: packages/engine-effect-simulator/package.json"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-42",
+      "name": "@pshkv/engine-hal",
+      "versionInfo": "0.1.0",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "supplier": "Organization: SINT AI",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40pshkv%2Fengine-hal@0.1.0"
+        }
+      ],
+      "comment": "Workspace manifest: packages/engine-hal/package.json"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-43",
+      "name": "@pshkv/engine-system1",
+      "versionInfo": "0.1.0",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "supplier": "Organization: SINT AI",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40pshkv%2Fengine-system1@0.1.0"
+        }
+      ],
+      "comment": "Workspace manifest: packages/engine-system1/package.json"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-44",
+      "name": "@pshkv/engine-system2",
+      "versionInfo": "0.1.0",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "supplier": "Organization: SINT AI",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40pshkv%2Fengine-system2@0.1.0"
+        }
+      ],
+      "comment": "Workspace manifest: packages/engine-system2/package.json"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-45",
+      "name": "@pshkv/gate-evidence-ledger",
+      "versionInfo": "0.1.0",
+      "downloadLocation": "https://github.com/sint-ai/sint-protocol",
+      "filesAnalyzed": false,
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "supplier": "Organization: SINT AI",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40pshkv%2Fgate-evidence-ledger@0.1.0"
+        }
+      ],
+      "comment": "Workspace manifest: packages/evidence-ledger/package.json"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-46",
+      "name": "@pshkv/execution-broker",
+      "versionInfo": "0.1.0",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "supplier": "Organization: SINT AI",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40pshkv%2Fexecution-broker@0.1.0"
+        }
+      ],
+      "comment": "Workspace manifest: packages/execution-broker/package.json"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-47",
+      "name": "@pshkv/integration-langchain",
+      "versionInfo": "0.1.0",
+      "downloadLocation": "https://github.com/sint-ai/sint-protocol.git",
+      "filesAnalyzed": false,
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "supplier": "Organization: SINT AI",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40pshkv%2Fintegration-langchain@0.1.0"
+        }
+      ],
+      "comment": "Workspace manifest: packages/integration-langchain/package.json"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-48",
+      "name": "@pshkv/interface-bridge",
+      "versionInfo": "0.1.0",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "supplier": "Organization: SINT AI",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40pshkv%2Finterface-bridge@0.1.0"
+        }
+      ],
+      "comment": "Workspace manifest: packages/interface-bridge/package.json"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-49",
+      "name": "@pshkv/memory",
+      "versionInfo": "0.1.0",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "supplier": "Organization: SINT AI",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40pshkv%2Fmemory@0.1.0"
+        }
+      ],
+      "comment": "Workspace manifest: packages/memory/package.json"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-50",
+      "name": "@pshkv/openclaw-adapter",
+      "versionInfo": "0.1.0",
+      "downloadLocation": "https://github.com/sint-ai/sint-protocol.git",
+      "filesAnalyzed": false,
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "supplier": "Organization: SINT AI",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40pshkv%2Fopenclaw-adapter@0.1.0"
+        }
+      ],
+      "comment": "Workspace manifest: packages/openclaw-adapter/package.json"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-51",
+      "name": "@pshkv/os-core",
+      "versionInfo": "0.1.0",
+      "downloadLocation": "https://github.com/sint-ai/sint-protocol.git",
+      "filesAnalyzed": false,
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "supplier": "Organization: SINT AI",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40pshkv%2Fos-core@0.1.0"
+        }
+      ],
+      "comment": "Workspace manifest: packages/os-core/package.json"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-52",
+      "name": "@pshkv/persistence-postgres",
+      "versionInfo": "0.1.0",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "supplier": "Organization: SINT AI",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40pshkv%2Fpersistence-postgres@0.1.0"
+        }
+      ],
+      "comment": "Workspace manifest: packages/persistence-postgres/package.json"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-53",
+      "name": "@pshkv/persistence",
+      "versionInfo": "0.1.0",
+      "downloadLocation": "https://github.com/sint-ai/sint-protocol",
+      "filesAnalyzed": false,
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "supplier": "Organization: SINT AI",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40pshkv%2Fpersistence@0.1.0"
+        }
+      ],
+      "comment": "Workspace manifest: packages/persistence/package.json"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-54",
+      "name": "@pshkv/gate-policy-gateway",
+      "versionInfo": "0.1.0",
+      "downloadLocation": "https://github.com/sint-ai/sint-protocol",
+      "filesAnalyzed": false,
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "supplier": "Organization: SINT AI",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40pshkv%2Fgate-policy-gateway@0.1.0"
+        }
+      ],
+      "comment": "Workspace manifest: packages/policy-gateway/package.json"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-55",
+      "name": "@pshkv/predictive-safety-client",
+      "versionInfo": "0.1.0",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "supplier": "Organization: SINT AI",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40pshkv%2Fpredictive-safety-client@0.1.0"
+        }
+      ],
+      "comment": "Workspace manifest: packages/predictive-safety-client/package.json"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-56",
+      "name": "@pshkv/sint-edge-agent",
+      "versionInfo": "0.1.0",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "supplier": "Organization: SINT AI",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40pshkv%2Fsint-edge-agent@0.1.0"
+        }
+      ],
+      "comment": "Workspace manifest: packages/sint-edge-agent/package.json"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-57",
+      "name": "@pshkv/sint-pdp-interceptor",
+      "versionInfo": "0.1.0",
+      "downloadLocation": "https://github.com/sint-ai/sint-protocol",
+      "filesAnalyzed": false,
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "supplier": "Organization: SINT AI",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40pshkv%2Fsint-pdp-interceptor@0.1.0"
+        }
+      ],
+      "comment": "Workspace manifest: packages/sint-pdp-interceptor/package.json"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-58",
+      "name": "@pshkv/token-registry",
+      "versionInfo": "0.1.0",
+      "downloadLocation": "https://github.com/sint-ai/sint-protocol",
+      "filesAnalyzed": false,
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "supplier": "Organization: SINT AI",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40pshkv%2Ftoken-registry@0.1.0"
+        }
+      ],
+      "comment": "Workspace manifest: packages/token-registry/package.json"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-59",
+      "name": "@pshkv/sdk",
+      "versionInfo": "0.2.0",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "supplier": "Organization: SINT AI",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40pshkv%2Fsdk@0.2.0"
+        }
+      ],
+      "comment": "Workspace manifest: sdks/typescript/package.json"
+    }
+  ],
+  "annotations": [
+    {
+      "annotationType": "OTHER",
+      "annotator": "Tool: scripts/generate-spdx-sbom.mjs",
+      "annotationDate": "2026-12-25T10:42:53.409Z",
+      "comment": "Generated from git revision e558b2607d483b1b969232084d79436dc47a1add; output docs/reports/sbom-spdx-workspace-2026-12-25.json"
+    }
+  ]
+}
